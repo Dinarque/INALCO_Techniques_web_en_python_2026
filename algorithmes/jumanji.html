@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jumanji par liste pas à pas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Même système que trapping_rain_water.html et merging_intervals.html : configuration, puis un panneau par algorithme (plateau | code + variables) */
+:root {
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --surface-2: #eef1f4;
+  --ink: #1b232c;
+  --muted: #5d6a78;
+  --line: #d6dce3;
+  --rock: #6b7580;
+  --water: #5aa9e6;
+  --water-soft: rgba(90, 169, 230, .22);
+  --water-fresh: #1f7fd1;
+  --accent: #e0a100;
+  --accent-ink: #7a5600;
+  --accent-soft: rgba(224, 161, 0, .16);
+  --second: #c2410c;
+  --ko-soft: rgba(194, 65, 12, .16);
+  --code-hl: rgba(224, 161, 0, .22);
+  --kw: #8a3ffc;
+  --cm: #7c8895;
+  --num: #0f766e;
+  --ok: #15803d;
+  --on-accent: #1b1300;
+  --on-water: #0b2540;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171d; --surface: #1a2129; --surface-2: #222b35; --ink: #e6ebf0; --muted: #98a5b3; --line: #2f3a46;
+    --rock: #77818c; --water: #3b8fd6; --water-soft: rgba(59, 143, 214, .25); --water-fresh: #7cc4ff;
+    --accent: #f2b824; --accent-ink: #f7cf63; --accent-soft: rgba(242, 184, 36, .14); --second: #fb8a4e; --ko-soft: rgba(251, 138, 78, .16);
+    --code-hl: rgba(242, 184, 36, .18); --kw: #c4a2ff; --cm: #7d8996; --num: #5eead4; --ok: #4ade80;
+    --on-accent: #1b1300; --on-water: #ffffff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171d; --surface: #1a2129; --surface-2: #222b35; --ink: #e6ebf0; --muted: #98a5b3; --line: #2f3a46;
+  --rock: #77818c; --water: #3b8fd6; --water-soft: rgba(59, 143, 214, .25); --water-fresh: #7cc4ff;
+  --accent: #f2b824; --accent-ink: #f7cf63; --accent-soft: rgba(242, 184, 36, .14); --second: #fb8a4e; --ko-soft: rgba(251, 138, 78, .16);
+  --code-hl: rgba(242, 184, 36, .18); --kw: #c4a2ff; --cm: #7d8996; --num: #5eead4; --ok: #4ade80;
+  --on-accent: #1b1300; --on-water: #ffffff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 48px;
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.01em; }
+h2 { font-size: 1.15rem; }
+.lede { color: var(--muted); max-width: 72ch; margin: 6px 0 0; }
+.lede code { font-family: var(--font-mono); font-size: .9em; }
+
+.config {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+  display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+}
+.config label { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.config input[type=text] {
+  flex: 1 1 240px; min-width: 0; font-family: var(--font-mono); font-size: .95rem; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); color: var(--ink);
+}
+.config .err { color: var(--second); font-size: .85rem; width: 100%; }
+.config .sep { flex: 0 0 1px; align-self: stretch; background: var(--line); }
+
+button, select {
+  font: inherit; font-size: .9rem; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button:disabled { opacity: .4; cursor: default; }
+
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px 20px;
+}
+.panel.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.panel-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.panel-head .sub { color: var(--muted); font-size: .9rem; }
+.cx { font-family: var(--font-mono); font-size: .8rem; font-weight: 600; color: var(--accent-ink); background: var(--accent-soft); border-radius: 4px; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
+.viz-col, .code-col { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+
+.viz { background: var(--surface-2); border-radius: 8px; padding: 10px; overflow-x: auto; }
+.viz svg { display: block; width: 100%; height: auto; min-width: 420px; max-height: 300px; }
+.viz .cell { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.viz .cell.out { fill: var(--surface-2); opacity: .45; }
+.viz .cell.reach { fill: var(--water-soft); stroke: var(--water); }
+.viz .cell.ok { fill: var(--water); stroke: var(--water); }
+.viz .cell.ko { fill: var(--ko-soft); stroke: var(--second); }
+.viz .cell.cmp { stroke: var(--second); stroke-width: 3.5; }
+.viz .cell.cur { fill: var(--accent); stroke: var(--accent); }
+.viz .cell.beyond { fill: none; stroke: var(--muted); stroke-dasharray: 5 4; }
+.viz .cv { font-family: var(--font-display); font-weight: 700; font-size: 20px; fill: var(--ink); }
+.viz .cv.out { opacity: .4; }
+.viz .cv.ok { fill: var(--on-water); }
+.viz .cv.cur { fill: var(--on-accent); }
+.viz .bl { font-family: var(--font-body); font-size: 10.5px; fill: var(--muted); }
+.viz .badge { font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; fill: var(--second); }
+.viz .lbl { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+.viz .lbl.on { fill: var(--accent-ink); font-weight: 600; }
+.viz .arc { fill: none; stroke-width: 2.5; }
+.viz .arc.a { stroke: var(--accent); }
+.viz .arc.m { stroke: var(--muted); stroke-dasharray: 4 4; opacity: .7; }
+.viz .mk.a { fill: var(--accent); }
+.viz .mk.m { fill: var(--muted); }
+.viz .pawn { fill: var(--accent); }
+.viz .ptxt { font-family: var(--font-display); font-weight: 700; font-size: 12px; fill: var(--ink); }
+.viz .bandl { font-family: var(--font-mono); font-size: 11px; font-weight: 600; fill: var(--water-fresh); }
+.viz .bandline { stroke: var(--water-fresh); stroke-width: 2.5; }
+
+.msg { background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 4px; padding: 10px 12px; font-size: .92rem; min-height: 3.2em; }
+.msg code { font-family: var(--font-mono); font-size: .88em; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls .stepno { font-family: var(--font-mono); font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: auto; }
+.controls input[type=range] { flex: 1 1 100%; accent-color: var(--accent); }
+.controls button { min-width: 42px; }
+
+.code { font-variant-ligatures: none; background: var(--surface-2); border-radius: 8px; padding: 8px 0; overflow-x: auto; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; }
+.code .ln { display: flex; white-space: pre; padding: 0 12px 0 0; border-left: 3px solid transparent; }
+.code .ln.hl { background: var(--code-hl); border-left-color: var(--accent); }
+.code .no { flex: 0 0 2.6em; text-align: right; padding-right: 12px; color: var(--cm); user-select: none; }
+.code .kw { color: var(--kw); font-weight: 600; }
+.code .cm { color: var(--cm); font-style: italic; }
+.code .nm { color: var(--num); }
+
+.stats { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .85rem; color: var(--muted); }
+.stats b { font-family: var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.vars { display: flex; flex-direction: column; gap: 6px; }
+.frame { background: var(--surface-2); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.frame.inner { border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; }
+.frame.idle { opacity: .55; padding-block: 5px; }
+.frame h3 { margin: 0; font-family: var(--font-mono); font-size: .78rem; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; font-variant-ligatures: none; }
+.frame h3 .fn { color: var(--kw); }
+.frame h3 .tag { font-family: var(--font-body); font-weight: 500; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; margin-left: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px 6px; min-width: 0; display: flex; flex-direction: column; gap: 2px; transition: background .2s, border-color .2s; }
+.tile .k { font-variant-ligatures: none; font-family: var(--font-mono); font-size: .72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .v { font-family: var(--font-mono); font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; white-space: nowrap; }
+.tile .v.empty { color: var(--muted); font-weight: 400; }
+.tile .v.t { color: var(--ok); }
+.tile .v.f { color: var(--second); }
+.tile.chg { border-color: var(--accent); background: var(--accent-soft); }
+.tile.chg .v:not(.t):not(.f) { color: var(--accent-ink); }
+.tile.wide { grid-column: 1 / -1; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; min-height: 28px; align-items: center; }
+.chip { font-family: var(--font-mono); font-size: .82rem; font-weight: 600; min-width: 28px; height: 28px; padding: 0 7px; display: inline-grid; place-items: center; border-radius: 4px; border: 2px solid var(--accent); color: var(--ink); background: var(--surface); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chip.okc { border-color: var(--water); }
+.chip.koc { border-color: var(--second); }
+.chip.new { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip-gap { color: var(--muted); font-family: var(--font-mono); font-size: .8rem; padding: 0 2px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .82rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1.5px solid transparent; }
+.result { font-family: var(--font-mono); font-size: .9rem; overflow-wrap: anywhere; }
+.result.ok { color: var(--ok); font-weight: 600; }
+.kbd { font-size: .82rem; color: var(--muted); }
+kbd { font-family: var(--font-mono); font-size: .8em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+
+.treebox { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.treebox .th { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: .8rem; color: var(--muted); }
+.treebox .th b { font-family: var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.treesc { overflow: auto; max-height: 300px; }
+.treesc svg { display: block; margin: 0 auto; }
+.tedge { stroke: var(--line); stroke-width: 1.5; }
+.tedge.on { stroke: var(--accent); stroke-width: 3; }
+.tn { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.tn.t { fill: var(--water); stroke: var(--water); }
+.tn.f { fill: var(--ko-soft); stroke: var(--second); }
+.tn.done { fill: var(--water-soft); stroke: var(--water); }
+.tn.hit { stroke-dasharray: 3 2; stroke-width: 2.5; }
+.tn.act { fill: var(--accent); stroke: var(--accent); }
+.tl { font-family: var(--font-mono); font-size: 10px; font-weight: 600; fill: var(--ink); pointer-events: none; }
+.tl.t { fill: var(--on-water); }
+.tl.act { fill: var(--on-accent); }
+.tlegend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .75rem; color: var(--muted); }
+.tlegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid; vertical-align: -1px; margin-right: 4px; }
+
+.summary { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.summary .note { color: var(--muted); font-size: .85rem; margin: 0; }
+.srow { display: grid; grid-template-columns: minmax(150px, 230px) minmax(0, 1fr) 25rem; gap: 6px 14px; align-items: center; }
+.srow .sname { font-weight: 600; }
+.srow .best { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--ok); margin-left: 6px; }
+.sbar { height: 14px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.sbar i { display: block; height: 100%; min-width: 3px; background: var(--accent); border-radius: 4px; }
+.srow.win .sbar i { background: var(--ok); }
+.srow .n { font-family: var(--font-mono); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.srow .n b { font-size: 1rem; }
+
+@media (max-width: 860px) { .panel { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .srow { grid-template-columns: minmax(0, 1fr) auto; } .srow .sbar { grid-column: 1 / -1; grid-row: 2; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Jumanji par liste, pas à pas</h1>
+    <p class="lede">On part de la case 0 du plateau <code>nums</code>. Chaque case indique la longueur maximale du saut possible depuis elle. Peut-on atteindre la dernière case&nbsp;? Trois solutions du cours, sur le même plateau&nbsp;: une récursion qui explore tous les chemins, la même avec un cache, puis un seul passage qui suit la portée maximale. En quatrième, la variante gloutonne qui part de la fin.</p>
+  </header>
+
+  <section class="config" aria-label="Configuration">
+    <label for="nums">nums</label>
+    <input type="text" id="nums" value="3, 2, 1, 0, 5" spellcheck="false">
+    <button id="apply">Appliquer</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="random" class="primary">Générer une configuration</button>
+    <button id="ex1">ex1 (True)</button>
+    <button id="ex2">ex2 (False)</button>
+    <span class="sep" aria-hidden="true"></span>
+    <label for="speed">vitesse</label>
+    <select id="speed">
+      <option value="0.5">0,5×</option>
+      <option value="1" selected>1×</option>
+      <option value="2">2×</option>
+      <option value="4">4×</option>
+    </select>
+    <span class="err" id="err" hidden></span>
+  </section>
+
+  <div class="legend">
+    <span><i class="sw" style="background:var(--accent)"></i>case courante</span>
+    <span><i class="sw" style="background:var(--surface);border-color:var(--second);border-width:3px"></i>case visée par le saut</span>
+    <span><i class="sw" style="background:var(--water)"></i>cache : True</span>
+    <span><i class="sw" style="background:var(--ko-soft);border-color:var(--second)"></i>cache : False</span>
+    <span><i class="sw" style="background:var(--water-soft);border-color:var(--water)"></i>cases à portée</span>
+    <span><b style="color:var(--second);font-family:var(--font-mono);font-size:.8rem">×3</b>&nbsp;appels lancés depuis cette case</span>
+    <span class="kbd"><kbd>←</kbd> <kbd>→</kbd> étape · <kbd>Espace</kbd> lecture · s'applique au panneau encadré</span>
+  </div>
+
+  <section class="summary" id="summary" aria-label="Bilan"></section>
+
+  <section class="panel" id="pR"></section>
+  <section class="panel" id="pM"></section>
+  <section class="panel" id="pG"></section>
+  <section class="panel" id="pB"></section>
+</div>
+
+<script>
+const CODE = {
+  rec: `def canJump( nums):
+
+    if not len(nums):
+        return True
+
+    # On vérifie si on est bloqué dans une case à 0 sans pouvoir continuer
+    possible_jumps = nums[0]
+    if possible_jumps == 0 and len(nums) > 1:
+        return False
+
+    # Si on est arrivé à une case où on peut encore sauter on vérifie si on peut sauter jusqu'au bout
+    for jump in range(1, possible_jumps + 1):
+        if canJump(nums[jump:]):
+            return True
+
+    # On s'arrête si on a atteint la dernière case
+    return len(nums) == 1`,
+  memo: `def canJump(nums):
+    cache = {}
+
+    def dfs(i):
+        if i in cache:  # Si le résultat pour cet index a déjà été calculé, on le retourne directement
+            return cache[i]
+
+        # Si on est arrivé à la fin du tableau, on peut toujours sauter
+        if i >= len(nums) - 1:
+            cache[i] = True
+            return True
+
+        # Nombre maximum de sauts depuis l'index i
+        max_jump = nums[i]
+
+        # Si on peut sauter jusqu'au bout à partir de cette case
+        for j in range(1, max_jump + 1):
+            if dfs(i + j):
+                cache[i] = True
+                return True
+
+        cache[i] = False  # On marque cet index comme inatteignable
+        return False
+
+    return dfs(0)`,
+  greedy: `def canJump(self, nums):
+
+    max_reachable = 0
+    for i in range(len(nums)):
+
+        if i > max_reachable:
+            return False
+
+        max_reachable = max(max_reachable, i + nums[i])
+
+        if max_reachable >= len(nums) - 1:
+            return True
+    return False`,
+  back: `def canJump(nums):
+    goal = len(nums) - 1
+    for i in range(len(nums) - 2, -1, -1):
+        if i + nums[i] >= goal:
+            goal = i
+    return goal == 0`
+};
+
+/* ---------- Outils ---------- */
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const cp = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const PY = b => b ? "True" : "False";
+const L = a => "[" + a.join(", ") + "]";
+const nth = k => k === 1 ? "1ʳᵉ" : `${k}ᵉ`;
+
+function highlight(line) {
+  const h = line.indexOf("#");
+  const code = h >= 0 ? line.slice(0, h) : line, comment = h >= 0 ? line.slice(h) : "";
+  let out = "", last = 0, m;
+  const re = /\b(def|for|in|if|not|and|else|return|True|False|None)\b|\b(\d+)\b/g;
+  while ((m = re.exec(code))) {
+    out += esc(code.slice(last, m.index));
+    out += m[1] ? `<span class="kw">${m[1]}</span>` : `<span class="nm">${m[2]}</span>`;
+    last = re.lastIndex;
+  }
+  out += esc(code.slice(last));
+  return out + (comment ? `<span class="cm">${esc(comment)}</span>` : "");
+}
+const renderCode = src => src.split("\n").map((l, i) =>
+  `<div class="ln" data-l="${i + 1}"><span class="no">${i + 1}</span><span>${highlight(l) || " "}</span></div>`).join("");
+
+const CAP = 2500;
+const TRUNC = {};
+
+/* Nombre d'appels de la version récursive, sans trace (plafonné) */
+function countRecCalls(arr, cap = 1e6) {
+  let calls = 0;
+  const rec = o => {
+    if (++calls > cap) throw TRUNC;
+    const len = arr.length - o;
+    if (len <= 0) return true;
+    if (arr[o] === 0 && len > 1) return false;
+    for (let j = 1; j <= arr[o]; j++) if (rec(o + j)) return true;
+    return len === 1;
+  };
+  try { rec(0); return calls; } catch (e) { if (e === TRUNC) return cap; throw e; }
+}
+function greedyResult(arr) {
+  let mr = 0;
+  for (let i = 0; i < arr.length; i++) { if (i > mr) return false; mr = Math.max(mr, i + arr[i]); if (mr >= arr.length - 1) return true; }
+  return false;
+}
+const jumpTarget = (to, n) => to >= n ? (to === n ? "juste après la fin" : "au-delà de la fin") : to === n - 1 ? "la dernière case" : `la case ${to}`;
+
+/* ---------- Trace 1 : récursion sur les sous-listes ---------- */
+function traceRec(arr) {
+  const n = arr.length, steps = [], stack = [], visits = Array(n + 1).fill(0), nodes = [];
+  let calls = 0;
+  const cellsOf = () => {
+    const f = stack[stack.length - 1];
+    return arr.map((_, k) => k < f.o ? "out" : k === f.o ? "cur" : (f.jump !== undefined && k === f.o + f.jump) ? "cmp" : "");
+  };
+  const arcsOf = () => {
+    const withJump = stack.filter(f => f.jump !== undefined);
+    const top = stack[stack.length - 1];
+    return withJump.map(f => ({ from: f.o, to: f.o + f.jump, cls: f === top ? "a" : "m" }));
+  };
+  const push = (lines, msg, o = {}) => {
+    if (steps.length >= CAP) throw TRUNC;
+    const f = stack[stack.length - 1];
+    markResolved(nodes, f, steps.length);
+    steps.push({ lines, msg, cells: cellsOf(), arcs: arcsOf(), pawn: Math.min(f.o, n), pawnLabel: "nums[0]", visits: [...visits], frames: cp(stack), calls, active: f.id, ...o });
+  };
+  function rec(o) {
+    calls++; visits[Math.min(o, n)]++;
+    const parent = stack[stack.length - 1];
+    const f = { o, nums: arr.slice(o), via: parent ? parent.jump : undefined, id: nodes.length };
+    nodes.push({ p: parent ? parent.id : -1, label: o >= n ? "↗" : String(o), created: steps.length });
+    stack.push(f);
+    const again = o < n && visits[o] > 1 ? ` C'est la ${nth(visits[o])} fois qu'on repart de la case ${o} : sans mémoire, on refait tout le travail.` : "";
+    push([1], parent ? `Appel <code>canJump(nums[${f.via}:])</code> : la sous-liste <code>${L(f.nums)}</code> commence à la case ${Math.min(o, n)} du plateau.${again}`
+                     : `Appel initial <code>canJump(${L(arr)})</code>.`);
+    const len = n - o;
+    if (len <= 0) {
+      f.ret = true;
+      push([3, 4], `La sous-liste est vide : le saut a dépassé la dernière case, donc elle est atteinte. <code>return True</code>.`);
+      stack.pop(); return true;
+    }
+    f.possible_jumps = arr[o];
+    const blocked = arr[o] === 0 && len > 1;
+    push([7, 8], `<code>possible_jumps = nums[0] = ${arr[o]}</code>.` + (blocked ? ` C'est 0 et il reste des cases derrière : on est bloqué.` : len === 1 ? ` On est sur la dernière case.` : ` On peut sauter de 1 à ${arr[o]} cases.`));
+    if (blocked) { f.ret = false; push([9], `<code>return False</code>.`); stack.pop(); return false; }
+    for (let jump = 1; jump <= arr[o]; jump++) {
+      f.jump = jump;
+      push([12, 13], `On tente un saut de ${jump} : de la case ${o} vers ${jumpTarget(o + jump, n)}.`);
+      const r = rec(o + jump);
+      push([13], r ? `<code>canJump(nums[${jump}:])</code> a renvoyé <code>True</code>.` : `<code>canJump(nums[${jump}:])</code> a renvoyé <code>False</code>` + (jump < arr[o] ? " : on essaie un saut plus long." : "."));
+      if (r) { f.ret = true; push([14], `<code>return True</code>.`); stack.pop(); return true; }
+    }
+    f.jump = undefined;
+    const res = len === 1;
+    f.ret = res;
+    push([17], res ? `On est sur la dernière case : <code>len(nums) == 1</code>, <code>return True</code>.` : `Aucun saut n'aboutit : <code>len(nums)</code> vaut ${len}, <code>return False</code>.`);
+    stack.pop(); return res;
+  }
+  let result;
+  try {
+    result = rec(0);
+    const last = steps[steps.length - 1];
+    last.done = true;
+    last.msg += ` Résultat : <code>${PY(result)}</code> après ${calls} appels.`;
+  } catch (e) {
+    if (e !== TRUNC) throw e;
+    result = greedyResult(arr);
+    const total = countRecCalls(arr);
+    calls = total;
+    const last = steps[steps.length - 1];
+    steps.push({ ...last, lines: [], done: true, calls: total,
+      msg: `Trace arrêtée après ${CAP} étapes : l'exploration de tous les chemins explose. Résultat (calculé à part) : <code>${PY(result)}</code>, après ${total >= 1e6 ? "plus d'un million d'" : total + " "}appels au total.` });
+  }
+  return { steps, result, calls, nodes, truncated: steps[steps.length - 1].lines.length === 0 };
+}
+
+/* ---------- Trace 2 : récursion avec cache ---------- */
+function traceMemo(arr) {
+  const n = arr.length, steps = [], stack = [], visits = Array(n + 1).fill(0), cache = new Map(), nodes = [];
+  let calls = 0, hits = 0;
+  const cellsOf = () => {
+    const f = stack[stack.length - 1];
+    return arr.map((_, k) => {
+      let c = cache.has(k) ? (cache.get(k) ? "ok" : "ko") : "";
+      if (f && k === f.i) c += " cur";
+      else if (f && f.j !== undefined && k === f.i + f.j) c += " cmp";
+      return c.trim();
+    });
+  };
+  const arcsOf = () => {
+    const top = stack[stack.length - 1];
+    return stack.filter(f => f.j !== undefined).map(f => ({ from: f.i, to: f.i + f.j, cls: f === top ? "a" : "m" }));
+  };
+  const push = (lines, msg, o = {}) => {
+    const f = stack[stack.length - 1];
+    if (f) markResolved(nodes, f, steps.length);
+    steps.push({ lines, msg, cells: cellsOf(), arcs: arcsOf(), pawn: f ? Math.min(f.i, n) : null, pawnLabel: "i", visits: [...visits],
+      frames: cp(stack), cache: [...cache], calls, active: f ? f.id : -1, ...o });
+  };
+  push([2], `<code>cache = {}</code> : pour chaque case, on retiendra si on peut finir depuis elle.`);
+  push([25], `On lance <code>dfs(0)</code>.`);
+  function dfs(i) {
+    calls++; visits[Math.min(i, n)]++;
+    const parent = stack[stack.length - 1];
+    const f = { i, id: nodes.length };
+    nodes.push({ p: parent ? parent.id : -1, label: i >= n ? "↗" : String(i), created: steps.length });
+    stack.push(f);
+    push([4], `Appel <code>dfs(${i})</code>.`);
+    if (cache.has(i)) {
+      f.ret = cache.get(i); nodes[f.id].hit = true; hits++;
+      push([5, 6], `<code>${i}</code> est déjà dans le cache : on renvoie <code>${PY(f.ret)}</code> sans rien recalculer.`);
+      stack.pop(); return f.ret;
+    }
+    if (i >= n - 1) {
+      cache.set(i, true); f.ret = true;
+      push([5, 9, 10, 11], i === n - 1 ? `La case ${i} est la dernière : <code>cache[${i}] = True</code>.` : `<code>i = ${i}</code> dépasse la dernière case : <code>cache[${i}] = True</code>.`);
+      stack.pop(); return true;
+    }
+    f.max_jump = arr[i];
+    push([5, 9, 14], `Pas dans le cache, pas encore au bout. <code>max_jump = nums[${i}] = ${arr[i]}</code>.` + (arr[i] === 0 ? " Aucun saut possible." : ""));
+    for (let j = 1; j <= arr[i]; j++) {
+      f.j = j;
+      push([17, 18], `On tente <code>dfs(${i} + ${j})</code>, c'est-à-dire ${jumpTarget(i + j, n)}.`);
+      const r = dfs(i + j);
+      push([18], `<code>dfs(${i + j})</code> a renvoyé <code>${PY(r)}</code>.`);
+      if (r) { cache.set(i, true); f.ret = true; push([19, 20], `<code>cache[${i}] = True</code>, <code>return True</code>.`); stack.pop(); return true; }
+    }
+    f.j = undefined; cache.set(i, false); f.ret = false;
+    push([22, 23], `Aucun saut depuis la case ${i} ne mène au bout : <code>cache[${i}] = False</code>. On ne recalculera plus jamais cette case.`);
+    stack.pop(); return false;
+  }
+  const result = dfs(0);
+  push([25], `<code>return dfs(0)</code> → <code>${PY(result)}</code>, après ${calls} appels de <code>dfs</code>. Chaque case est calculée au plus une fois : O(n × max(nums)) au lieu d'un nombre de chemins exponentiel.`, { done: true });
+  return { steps, result, calls, nodes, hits };
+}
+
+/* ---------- Trace 3 : portée maximale, un seul passage ---------- */
+function traceGreedy(arr) {
+  const n = arr.length, steps = [], nodes = [];
+  let mr, i;
+  const V = () => cp({ i, nums_i: i !== undefined && i < n ? arr[i] : undefined, portee: i !== undefined && i < n ? i + arr[i] : undefined, max_reachable: mr, last: n - 1 });
+  const push = (lines, msg, o = {}) => {
+    const cells = arr.map((_, k) => {
+      let c = (mr !== undefined && k <= mr) ? "reach" : "";
+      if (k === i) c += o.ko ? " ko cur" : " cur";
+      else if (o.target === k) c += " cmp";
+      return c.trim();
+    });
+    steps.push({ lines, msg, cells, arcs: o.arc ? [o.arc] : [], pawn: i === undefined ? 0 : i, pawnLabel: "i", band: mr, vars: V(), active: nodes.length - 1, ...o });
+  };
+  mr = 0;
+  push([3], `<code>max_reachable = 0</code> : au départ, on n'atteint que la case 0.`);
+  for (i = 0; i < n; i++) {
+    nodes.push({ p: -1, label: String(i), created: steps.length, resolved: steps.length });
+    if (i > mr) {
+      nodes[nodes.length - 1].res = false;
+      push([4, 6], `<code>i = ${i} &gt; max_reachable (${mr})</code> : aucune case précédente ne permet d'arriver jusqu'ici.`, { ko: true });
+      push([7], `<code>return False</code> : la case ${i} est hors de portée, donc la dernière aussi.`, { ko: true, done: true });
+      return { steps, result: false, nodes, iterations: nodes.length };
+    }
+    push([4, 6], `<code>i = ${i} &lt;= max_reachable (${mr})</code> : la case ${i} est atteignable, on regarde jusqu'où on peut sauter depuis elle.`);
+    const old = mr, reach = i + arr[i];
+    mr = Math.max(mr, reach);
+    push([9], `Depuis la case ${i} on va jusqu'à <code>${i} + ${arr[i]} = ${reach}</code>. <code>max_reachable = max(${old}, ${reach}) = ${mr}</code>` + (mr === old ? ", pas de progrès." : "."),
+      { arc: arr[i] > 0 ? { from: i, to: reach, cls: "a" } : null, target: reach < n ? reach : undefined });
+    if (mr >= n - 1) {
+      nodes[nodes.length - 1].res = true;
+      push([11, 12], `<code>${mr} &gt;= ${n - 1}</code> : la dernière case est à portée. <code>return True</code>. Un seul passage, O(n) en temps et O(1) en mémoire.`, { done: true });
+      return { steps, result: true, nodes, iterations: nodes.length };
+    }
+    push([11], `<code>${mr} &lt; ${n - 1}</code> : la dernière case n'est pas encore à portée.`);
+  }
+  i = undefined;
+  push([13], `<code>return False</code>.`, { done: true });
+  return { steps, result: false, nodes, iterations: nodes.length };
+}
+
+/* ---------- Trace 4 : glouton à rebours ---------- */
+function traceBack(arr) {
+  const n = arr.length, steps = [], nodes = [], status = Array(n).fill("");
+  let goal, i;
+  const V = () => cp({ i, nums_i: i !== undefined ? arr[i] : undefined, portee: i !== undefined ? i + arr[i] : undefined, goal });
+  const push = (lines, msg, o = {}) => {
+    const cells = arr.map((_, k) => {
+      let c = status[k];
+      if (k === i) c += " cur";
+      else if (k === goal && !o.done) c += " cmp";
+      return c.trim();
+    });
+    steps.push({ lines, msg, cells, arcs: o.arc ? [o.arc] : [], pawn: i === undefined ? (goal === undefined ? null : goal) : i, pawnLabel: i === undefined ? "goal" : "i",
+      vars: V(), active: nodes.length - 1, ...o });
+  };
+  goal = n - 1; status[n - 1] = "ok";
+  push([2], `<code>goal = ${n - 1}</code> : la dernière case est gagnante par définition. On va remonter vers la case 0 en cherchant les cases qui permettent d'atteindre <code>goal</code>.`);
+  for (i = n - 2; i >= 0; i--) {
+    const reach = i + arr[i], ok = reach >= goal;
+    nodes.push({ p: -1, label: String(i), created: steps.length, resolved: steps.length, res: ok });
+    status[i] = ok ? "ok" : "ko";
+    push([3, 4], ok ? `<code>${i} + ${arr[i]} = ${reach} &gt;= goal (${goal})</code> : depuis la case ${i} on atteint <code>goal</code>, donc la case ${i} est gagnante.`
+                    : `<code>${i} + ${arr[i]} = ${reach} &lt; goal (${goal})</code> : la case ${i} n'atteint pas <code>goal</code>, et aucune case entre les deux n'est gagnante. La case ${i} est perdante.`,
+      { arc: arr[i] > 0 ? { from: i, to: reach, cls: "a" } : null });
+    if (ok) { goal = i; push([5], `<code>goal = ${i}</code> : il suffit désormais d'atteindre la case ${i}.`); }
+  }
+  i = undefined;
+  push([6], `<code>return goal == 0</code> → <code>${PY(goal === 0)}</code>. La boucle fait toujours ${n - 1} tour${n - 1 > 1 ? "s" : ""} : elle ne peut pas s'arrêter avant, même quand la réponse est déjà évidente.`, { done: true });
+  return { steps, result: goal === 0, nodes, iterations: nodes.length };
+}
+
+/* ---------- Arbre des appels ---------- */
+function markResolved(nodes, f, idx) {
+  const nd = nodes[f.id];
+  if (f.ret !== undefined && nd.resolved === undefined) { nd.resolved = idx; nd.res = f.ret; }
+}
+function layoutTree(nodes) {
+  const ch = nodes.map(() => []), roots = [];
+  nodes.forEach((nd, id) => nd.p < 0 ? roots.push(id) : ch[nd.p].push(id));
+  let leaf = 0;
+  const x = [], d = [];
+  const visit = (id, dep) => {
+    d[id] = dep;
+    if (!ch[id].length) x[id] = leaf++;
+    else { ch[id].forEach(c => visit(c, dep + 1)); x[id] = (x[ch[id][0]] + x[ch[id][ch[id].length - 1]]) / 2; }
+  };
+  roots.forEach(r => visit(r, 0));
+  return { x, d, leaves: Math.max(1, leaf), depth: d.length ? Math.max(...d) : 0, chain: roots.length > 1 };
+}
+const nodeStatus = (nd, si) => {
+  if (nd.resolved === undefined || nd.resolved > si) return "run";
+  return (nd.res === undefined ? "done" : nd.res ? "t" : "f") + (nd.hit ? " hit" : "");
+};
+function drawTree(nodes, T, s, si) {
+  const SP = Math.max(9, Math.min(34, 1100 / T.leaves)), LV = 46, PAD = 16, R = Math.min(12, SP * 0.4);
+  const W = PAD * 2 + (T.leaves - 1) * SP, H = PAD * 2 + T.depth * LV;
+  const cx = id => PAD + T.x[id] * SP, cy = id => PAD + T.d[id] * LV;
+  const onPath = new Set();
+  for (let id = s.active; id !== undefined && id >= 0; id = nodes[id].p) onPath.add(id);
+  let edges = "", circles = "", visible = 0, prevVis = -1;
+  nodes.forEach((nd, id) => {
+    if (nd.created > si) return;
+    visible++;
+    const from = nd.p >= 0 ? nd.p : (T.chain ? prevVis : -1);
+    if (from >= 0) edges += `<line class="tedge${onPath.has(id) && onPath.has(from) ? " on" : ""}" x1="${cx(from)}" y1="${cy(from)}" x2="${cx(id)}" y2="${cy(id)}"/>`;
+    prevVis = id;
+    const st = nodeStatus(nd, si), act = id === s.active && st === "run";
+    circles += `<circle class="tn ${st}${act ? " act" : ""}" cx="${cx(id)}" cy="${cy(id)}" r="${R}"><title>${nd.label}</title></circle>`;
+    if (SP >= 18) circles += `<text class="tl${st.startsWith("t") ? " t" : ""}${act ? " act" : ""}" x="${cx(id)}" y="${cy(id) + 3.5}" text-anchor="middle">${nd.label}</text>`;
+  });
+  return { svg: `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Arbre des appels">${edges}${circles}</svg>`,
+           visible, activeX: s.active >= 0 && nodes[s.active] && nodes[s.active].created <= si ? cx(s.active) : null };
+}
+
+/* ---------- Rendu du plateau ---------- */
+const CS = 50, PADX = 14, TOPA = 92;
+function drawBoard(arr, s, pid) {
+  const n = arr.length, cols = n + 1;
+  const W = PADX * 2 + cols * CS, H = TOPA + CS + 58;
+  const X = k => PADX + k * CS;
+  let g = `<defs>${["a", "m"].map(c => `<marker id="${pid}-mk-${c}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk ${c}" d="M0 0 L10 5 L0 10 z"/></marker>`).join("")}</defs>`;
+  for (let k = 0; k < n; k++) {
+    const cls = s.cells[k] || "";
+    g += `<rect class="cell ${cls}" x="${X(k) + 3}" y="${TOPA}" width="${CS - 6}" height="${CS - 6}" rx="6"/>`;
+    const tc = cls.includes("cur") ? "cur" : cls.includes("ok") ? "ok" : cls.includes("out") ? "out" : "";
+    g += `<text class="cv ${tc}" x="${X(k) + CS / 2}" y="${TOPA + CS / 2 + 4}" text-anchor="middle">${arr[k]}</text>`;
+    if (s.visits && s.visits[k] > 0) g += `<text class="badge" x="${X(k) + CS - 8}" y="${TOPA + 14}" text-anchor="end">×${s.visits[k]}</text>`;
+    g += `<text class="lbl${s.pawn === k ? " on" : ""}" x="${X(k) + CS / 2}" y="${TOPA + CS + 10}" text-anchor="middle">${k}</text>`;
+  }
+  g += `<rect class="cell beyond" x="${X(n) + 3}" y="${TOPA}" width="${CS - 6}" height="${CS - 6}" rx="6"/>`;
+  g += `<text class="bl" x="${X(n) + CS / 2}" y="${TOPA + CS / 2}" text-anchor="middle">au-delà</text>`;
+  if (s.visits && s.visits[n] > 0) g += `<text class="badge" x="${X(n) + CS - 8}" y="${TOPA + 14}" text-anchor="end">×${s.visits[n]}</text>`;
+  g += `<text class="bl" x="${X(n - 1) + CS / 2}" y="${TOPA - 6}" text-anchor="middle">arrivée</text>`;
+  if (s.band !== undefined && s.band !== null) {
+    const xe = X(Math.min(s.band, n) + 1) - 3;
+    g += `<line class="bandline" x1="${X(0) + 3}" x2="${xe}" y1="${TOPA + CS + 22}" y2="${TOPA + CS + 22}"/>`;
+    g += `<line class="bandline" x1="${xe}" x2="${xe}" y1="${TOPA + CS + 16}" y2="${TOPA + CS + 28}"/>`;
+    g += `<text class="bandl" x="${Math.min(xe, W - 4)}" y="${TOPA + CS + 42}" text-anchor="end">max_reachable = ${s.band}</text>`;
+  }
+  for (const a of s.arcs || []) {
+    const to = Math.min(a.to, n);
+    const x1 = X(a.from) + CS / 2, x2 = X(to) + CS / 2 - 4, y = TOPA - 2;
+    const h = Math.min(TOPA - 12, 26 + 14 * (to - a.from));
+    g += `<path class="arc ${a.cls}" d="M${x1} ${y} Q ${(x1 + x2) / 2} ${y - h * 2} ${x2} ${y}" marker-end="url(#${pid}-mk-${a.cls})"/>`;
+  }
+  if (s.pawn !== null && s.pawn !== undefined && s.band === undefined) {
+    const cx = X(s.pawn) + CS / 2, y0 = TOPA + CS + 16;
+    g += `<path class="pawn" d="M${cx} ${y0} l7 10 h-14 z"/><text class="ptxt" x="${cx}" y="${y0 + 24}" text-anchor="middle">${s.pawnLabel}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Plateau nums et sauts">${g}</svg>`;
+}
+
+/* ---------- Variables ---------- */
+function valHtml(t, v, pv) {
+  if (v === undefined) return `<span class="v empty">—</span>`;
+  if (t === "bool") return `<span class="v ${v ? "t" : "f"}">${PY(v)}</span>`;
+  if (t === "num") return `<span class="v">${v}</span>`;
+  if (t === "nums") {
+    if (!v.length) return `<div class="chips"><span class="chip-gap">[ ] vide</span></div>`;
+    return `<div class="chips">${v.map(x => `<span class="chip">${x}</span>`).join("")}</div>`;
+  }
+  if (t === "cache") {
+    if (!v.length) return `<div class="chips"><span class="chip-gap">{ } vide</span></div>`;
+    const before = new Map(pv || []);
+    return `<div class="chips">${v.map(([k, b]) => `<span class="chip ${b ? "okc" : "koc"}${pv && !before.has(k) ? " new" : ""}">${k}: ${PY(b)}</span>`).join("")}</div>`;
+  }
+}
+function tile(d, cur, prev) {
+  const v = cur ? cur[d.k] : undefined, pv = prev ? prev[d.k] : undefined;
+  const changed = prev !== undefined && v !== undefined && !same(v, pv);
+  const wide = d.t === "nums" || d.t === "cache";
+  return `<div class="tile${wide ? " wide" : ""}${changed ? " chg" : ""}"><span class="k" title="${d.label || d.k}">${d.label || d.k}</span>${valHtml(d.t, v, pv)}</div>`;
+}
+const frameHtml = (title, defs, cur, prev, cls = "", style = "") =>
+  `<div class="frame ${cls}" style="${style}"><h3>${title}</h3>${defs.length ? `<div class="tiles">${defs.map(d => tile(d, cur, prev)).join("")}</div>` : ""}</div>`;
+const indent = d => `margin-left:${Math.min(d, 8) * 10}px`;
+
+const DEFS = {
+  rec: [{ k: "possible_jumps", t: "num" }, { k: "jump", t: "num" }, { k: "ret", t: "bool", label: "return" }, { k: "nums", t: "nums", label: "nums (la sous-liste reçue)" }],
+  memo: [{ k: "i", t: "num" }, { k: "max_jump", t: "num" }, { k: "j", t: "num" }, { k: "ret", t: "bool", label: "return" }],
+  greedy: [{ k: "i", t: "num" }, { k: "nums_i", t: "num", label: "nums[i]" }, { k: "portee", t: "num", label: "i + nums[i]" },
+           { k: "max_reachable", t: "num" }, { k: "last", t: "num", label: "len(nums) - 1" }],
+  back: [{ k: "i", t: "num" }, { k: "nums_i", t: "num", label: "nums[i]" }, { k: "portee", t: "num", label: "i + nums[i]" }, { k: "goal", t: "num" }]
+};
+const stats = s => `<div class="stats"><span>appels lancés : <b>${s.calls}</b></span><span>profondeur de pile : <b>${s.frames.length}</b></span></div>`;
+function varsHtml(kind, s, prev) {
+  if (kind === "greedy") return frameHtml(`<span class="fn">canJump</span>(self, nums)`, DEFS.greedy, s.vars, prev ? prev.vars : undefined);
+  if (kind === "back") return frameHtml(`<span class="fn">canJump</span>(nums)`, DEFS.back, s.vars, prev ? prev.vars : undefined);
+  if (kind === "rec") {
+    const n = s.frames.length;
+    return stats(s) + s.frames.map((f, d) => {
+      const active = d === n - 1;
+      const title = d === 0 ? `<span class="fn">canJump</span>(nums)` : `↳ <span class="fn">canJump</span>(nums[${f.via}:])`;
+      const tag = active ? `case ${f.o}` : `case ${f.o} · tente un saut de ${f.jump}`;
+      return frameHtml(`${title}<span class="tag">${tag}</span>`, active ? DEFS.rec : [], f, prev ? (prev.frames[d] || null) : undefined, (d ? "inner" : "") + (active ? "" : " idle"), indent(d));
+    }).join("");
+  }
+  const outer = frameHtml(`<span class="fn">canJump</span>(nums)`, [{ k: "cache", t: "cache" }], { cache: s.cache }, prev ? { cache: prev.cache } : undefined);
+  const n = s.frames.length;
+  return stats(s) + outer + s.frames.map((f, d) => {
+    const active = d === n - 1;
+    const tag = active ? `profondeur ${d}` : `tente dfs(${f.i + f.j})`;
+    return frameHtml(`↳ <span class="fn">dfs</span>(${f.i})<span class="tag">${tag}</span>`, active ? DEFS.memo : [], f, prev ? (prev.frames[d] || null) : undefined, "inner" + (active ? "" : " idle"), indent(d + 1));
+  }).join("");
+}
+
+/* ---------- Panneau générique ---------- */
+let speed = 1, activePanel = null, canonical = null, board = [];
+function makePanel(el, cfg) {
+  el.innerHTML = `
+    <div class="panel-head"><h2>${cfg.title}<span class="cx">${cfg.cx}</span></h2><span class="sub">${cfg.sub}</span></div>
+    <div class="viz-col">
+      <div class="viz"></div>
+      <div class="msg" aria-live="polite"></div>
+      <div class="controls">
+        <button data-a="first" title="Début" aria-label="Début">⏮</button>
+        <button data-a="prev" title="Étape précédente" aria-label="Étape précédente">◀</button>
+        <button data-a="play" class="primary" title="Tout exécuter">▶ Lecture</button>
+        <button data-a="next" title="Étape suivante" aria-label="Étape suivante">▶</button>
+        <button data-a="last" title="Fin" aria-label="Fin">⏭</button>
+        <span class="stepno"></span>
+        <input type="range" min="0" value="0" id="range-${el.id}" aria-label="Position dans le déroulé">
+      </div>
+      <div class="treebox">
+        <div class="th"><span>${cfg.treeTitle}</span><span class="tcount"></span></div>
+        <div class="treesc"></div>
+        <div class="tlegend">${cfg.kind === "back"
+          ? `<span><i style="border-color:var(--water);background:var(--water)"></i>case gagnante</span><span><i style="border-color:var(--second);background:var(--ko-soft)"></i>case perdante</span>`
+          : cfg.kind === "greedy"
+          ? `<span><i style="border-color:var(--water);background:var(--water-soft)"></i>tour de boucle</span><span><i style="border-color:var(--water);background:var(--water)"></i>return True</span><span><i style="border-color:var(--second);background:var(--ko-soft)"></i>return False</span>`
+          : `<span><i style="border-color:var(--accent);background:var(--accent)"></i>appel en cours</span><span><i style="border-color:var(--accent)"></i>en attente</span><span><i style="border-color:var(--water);background:var(--water)"></i>a renvoyé True</span><span><i style="border-color:var(--second);background:var(--ko-soft)"></i>a renvoyé False</span>${cfg.kind === "memo" ? `<span><i style="border-color:var(--water);border-style:dashed"></i>réponse du cache</span>` : ""}`}</div>
+      </div>
+    </div>
+    <div class="code-col">
+      <div class="code">${renderCode(cfg.code)}</div>
+      <div class="vars"></div>
+      <div class="result"></div>
+    </div>`;
+  const P = { el, i: 0, steps: [], timer: null };
+  const $ = s => el.querySelector(s);
+  const range = $("input[type=range]");
+  P.render = () => {
+    const s = P.steps[P.i], prev = P.steps[P.i - 1];
+    $(".viz").innerHTML = drawBoard(board, s, el.id);
+    $(".msg").innerHTML = s.msg;
+    $(".stepno").textContent = `étape ${P.i + 1} / ${P.steps.length}`;
+    range.max = P.steps.length - 1; range.value = P.i;
+    el.querySelectorAll(".code .ln").forEach(d => d.classList.toggle("hl", s.lines.includes(+d.dataset.l)));
+    $(".vars").innerHTML = varsHtml(cfg.kind, s, prev);
+    const tr = drawTree(P.nodes, P.T, s, P.i), sc = $(".treesc");
+    sc.innerHTML = tr.svg;
+    if (tr.activeX !== null && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = tr.activeX - sc.clientWidth / 2;
+    $(".tcount").innerHTML = `${cfg.unit} : <b>${tr.visible}</b> / ${P.nodes.length}` + (P.truncated ? " (trace tronquée)" : "");
+    const r = $(".result");
+    if (s.done) {
+      const ok = P.result === canonical;
+      r.textContent = `résultat : ${PY(P.result)}` + (P.calls ? ` · ${P.calls} appels` : "") + (ok ? "  ✓ même réponse que les autres versions" : "  ✗ diffère des autres versions");
+      r.className = "result" + (ok ? " ok" : "");
+    } else { r.textContent = ""; r.className = "result"; }
+    $("[data-a=prev]").disabled = $("[data-a=first]").disabled = P.i === 0;
+    $("[data-a=next]").disabled = $("[data-a=last]").disabled = P.i === P.steps.length - 1;
+    $("[data-a=play]").textContent = P.timer ? "⏸ Pause" : (P.i === P.steps.length - 1 ? "↻ Rejouer" : "▶ Lecture");
+  };
+  P.stop = () => { clearTimeout(P.timer); P.timer = null; };
+  P.go = k => { P.i = Math.max(0, Math.min(P.steps.length - 1, k)); P.render(); };
+  const tick = () => {
+    if (P.i >= P.steps.length - 1) { P.stop(); P.render(); return; }
+    P.timer = setTimeout(tick, 850 / speed);
+    P.go(P.i + 1);
+  };
+  P.toggle = () => {
+    if (P.timer) { P.stop(); P.render(); return; }
+    if (P.i === P.steps.length - 1) P.i = 0;
+    P.timer = setTimeout(tick, 0); P.render();
+  };
+  P.load = arr => {
+    P.stop();
+    const t = cfg.trace(arr);
+    P.steps = t.steps; P.result = t.result; P.calls = t.calls; P.i = 0;
+    P.nodes = t.nodes; P.T = layoutTree(t.nodes); P.truncated = !!t.truncated; P.trace = t;
+    P.render();
+  };
+  el.addEventListener("click", e => {
+    setActive(P);
+    const a = e.target.closest("button")?.dataset.a;
+    if (!a) return;
+    if (a === "play") return P.toggle();
+    P.stop();
+    if (a === "first") P.go(0);
+    if (a === "prev") P.go(P.i - 1);
+    if (a === "next") P.go(P.i + 1);
+    if (a === "last") P.go(P.steps.length - 1);
+  });
+  range.addEventListener("input", () => { P.stop(); setActive(P); P.go(+range.value); });
+  return P;
+}
+function setActive(P) {
+  activePanel = P;
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p === P.el));
+}
+
+const panels = [
+  makePanel(document.getElementById("pR"), {
+    kind: "rec", code: CODE.rec, trace: traceRec, cx: "exponentiel", unit: "appels", treeTitle: "Arbre des appels de canJump (numéro = case de départ, ↗ = au-delà)",
+    title: "1) Méthode récursive",
+    sub: "on essaie chaque saut possible et on relance le problème sur la sous-liste restante"
+  }),
+  makePanel(document.getElementById("pM"), {
+    kind: "memo", code: CODE.memo, trace: traceMemo, cx: "O(n × max(nums))", unit: "appels", treeTitle: "Arbre des appels de dfs (numéro = i, ↗ = au-delà)",
+    title: "2) Récursion avec cache",
+    sub: "même exploration, mais le résultat de chaque case est mémorisé dans cache"
+  }),
+  makePanel(document.getElementById("pG"), {
+    kind: "greedy", code: CODE.greedy, trace: traceGreedy, cx: "O(n)", unit: "tours", treeTitle: "Tours de boucle : un seul chemin, pas d'arbre",
+    title: "3) Sans récursion",
+    sub: "on avance case par case en retenant la case la plus lointaine qu'on sait atteindre"
+  }),
+  makePanel(document.getElementById("pB"), {
+    kind: "back", code: CODE.back, trace: traceBack, cx: "O(n)", unit: "tours", treeTitle: "Tours de boucle, de la fin vers le début",
+    title: "4) Glouton à rebours",
+    sub: "on part de la fin et on déplace l'objectif vers la gauche dès qu'une case permet de l'atteindre"
+  })
+];
+setActive(panels[0]);
+
+/* ---------- Configuration ---------- */
+const input = document.getElementById("nums"), err = document.getElementById("err");
+const EX1 = [2, 4, 2, 1, 5], EX2 = [3, 2, 1, 0, 5];
+function load(arr) {
+  board = arr;
+  input.value = arr.join(", ");
+  err.hidden = true;
+  canonical = traceMemo(arr).result;
+  panels.forEach(p => p.load(arr));
+  renderSummary(arr);
+}
+function renderSummary(arr) {
+  const [R, M, G, B] = panels.map(p => p.trace);
+  const rows = [
+    { name: "1) Méthode récursive", n: R.calls, unit: "appels", detail: R.truncated ? "trace affichée tronquée" : "chaque chemin est réexploré" },
+    { name: "2) Récursion avec cache", n: M.calls, unit: "appels", detail: `dont ${M.hits} réponse${M.hits > 1 ? "s" : ""} du cache` },
+    { name: "3) Sans récursion", n: G.iterations, unit: "tours de boucle", detail: "s'arrête dès que la réponse est connue" },
+    { name: "4) Glouton à rebours", n: B.iterations, unit: "tours de boucle", detail: "parcourt toujours tout le plateau" }
+  ];
+  const max = Math.max(...rows.map(r => r.n)), min = Math.min(...rows.map(r => r.n));
+  document.getElementById("summary").innerHTML = `<h2>Bilan sur ce plateau (${arr.length} cases)</h2>
+    <p class="note">Un nœud de l'arbre correspond à un appel de fonction (ou à un tour de boucle pour la version sans récursion). Moins il y a de nœuds, moins l'algorithme travaille. Aucun algorithme ne peut faire mieux que O(n) : dans le pire cas, il faut lire chaque case, puisqu'un seul 0 mal placé change la réponse.</p>` +
+    rows.map(r => `<div class="srow${r.n === min ? " win" : ""}"><span class="sname">${r.name}${r.n === min ? `<span class="best">le plus efficace</span>` : ""}</span>
+      <div class="sbar"><i style="width:${(r.n / max * 100).toFixed(1)}%"></i></div>
+      <span class="n"><b>${r.n >= 1e6 ? "≥ 1 000 000" : r.n}</b> ${r.unit} · ${r.detail}</span></div>`).join("");
+}
+function parse() {
+  const parts = input.value.replace(/[\[\]]/g, " ").split(/[\s,;]+/).filter(Boolean);
+  if (!parts.length) return "Entrez au moins une case, par exemple 2, 3, 1, 1, 4.";
+  if (parts.length > 15) return "15 cases maximum pour garder le plateau lisible.";
+  const arr = parts.map(Number);
+  if (arr.some(x => !Number.isInteger(x) || x < 0)) return "Les cases doivent contenir des entiers positifs ou nuls, séparés par des virgules.";
+  if (Math.max(...arr) > 9) return "Valeur maximale 9 par case.";
+  return arr;
+}
+function randomConfig() {
+  const wantTrue = Math.random() < .5;
+  let arr, guard = 0;
+  do {
+    const n = 6 + Math.floor(Math.random() * 5);
+    arr = Array.from({ length: n }, (_, k) => {
+      if (k === n - 1) return Math.floor(Math.random() * 6);
+      const r = Math.random();
+      return r < .22 ? 0 : 1 + Math.floor(Math.random() * 3);
+    });
+    if (arr[0] === 0) arr[0] = 2;
+    guard++;
+  } while (guard < 300 && (greedyResult(arr) !== wantTrue || countRecCalls(arr, 400) > 120 || countRecCalls(arr, 400) < 6));
+  return arr;
+}
+document.getElementById("apply").addEventListener("click", () => {
+  const r = parse();
+  if (typeof r === "string") { err.textContent = r; err.hidden = false; return; }
+  load(r);
+});
+input.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("apply").click(); });
+document.getElementById("random").addEventListener("click", () => load(randomConfig()));
+document.getElementById("ex1").addEventListener("click", () => load(EX1));
+document.getElementById("ex2").addEventListener("click", () => load(EX2));
+document.getElementById("speed").addEventListener("change", e => { speed = +e.target.value; });
+
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input[type=text], select")) return;
+  const P = activePanel; if (!P) return;
+  if (e.key === "ArrowRight") { e.preventDefault(); P.stop(); P.go(P.i + 1); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); P.stop(); P.go(P.i - 1); }
+  else if (e.key === " " && !e.target.matches("button")) { e.preventDefault(); P.toggle(); }
+});
+
+load(EX2);
+</script>
+</body>
+</html>

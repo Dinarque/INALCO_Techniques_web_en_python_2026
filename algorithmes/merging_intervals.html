@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merge Intervals pas à pas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Même système que trapping_rain_water.html : barre de configuration, puis un panneau par algorithme (visualisation | code + variables) */
+:root {
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --surface-2: #eef1f4;
+  --ink: #1b232c;
+  --muted: #5d6a78;
+  --line: #d6dce3;
+  --rock: #6b7580;
+  --rock-top: #545d67;
+  --water: #5aa9e6;
+  --water-fresh: #1f7fd1;
+  --accent: #e0a100;
+  --accent-ink: #7a5600;
+  --accent-soft: rgba(224, 161, 0, .16);
+  --second: #c2410c;
+  --code-hl: rgba(224, 161, 0, .22);
+  --kw: #8a3ffc;
+  --cm: #7c8895;
+  --num: #0f766e;
+  --ok: #15803d;
+  --on-rock: #ffffff;
+  --on-accent: #1b1300;
+  --on-second: #ffffff;
+  --on-water: #0b2540;
+  --on-fresh: #ffffff;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171d; --surface: #1a2129; --surface-2: #222b35; --ink: #e6ebf0; --muted: #98a5b3; --line: #2f3a46;
+    --rock: #77818c; --rock-top: #8f99a4; --water: #3b8fd6; --water-fresh: #7cc4ff;
+    --accent: #f2b824; --accent-ink: #f7cf63; --accent-soft: rgba(242, 184, 36, .14); --second: #fb8a4e;
+    --code-hl: rgba(242, 184, 36, .18); --kw: #c4a2ff; --cm: #7d8996; --num: #5eead4; --ok: #4ade80;
+    --on-rock: #ffffff; --on-accent: #1b1300; --on-second: #2a1003; --on-water: #ffffff; --on-fresh: #0b1b2b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171d; --surface: #1a2129; --surface-2: #222b35; --ink: #e6ebf0; --muted: #98a5b3; --line: #2f3a46;
+  --rock: #77818c; --rock-top: #8f99a4; --water: #3b8fd6; --water-fresh: #7cc4ff;
+  --accent: #f2b824; --accent-ink: #f7cf63; --accent-soft: rgba(242, 184, 36, .14); --second: #fb8a4e;
+  --code-hl: rgba(242, 184, 36, .18); --kw: #c4a2ff; --cm: #7d8996; --num: #5eead4; --ok: #4ade80;
+  --on-rock: #ffffff; --on-accent: #1b1300; --on-second: #2a1003; --on-water: #ffffff; --on-fresh: #0b1b2b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 48px;
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.01em; }
+h2 { font-size: 1.15rem; }
+.lede { color: var(--muted); max-width: 72ch; margin: 6px 0 0; }
+
+.config {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+  display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+}
+.config label { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.config input[type=text] {
+  flex: 1 1 300px; min-width: 0; font-family: var(--font-mono); font-size: .95rem; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); color: var(--ink);
+}
+.config .err { color: var(--second); font-size: .85rem; width: 100%; }
+.config .sep { flex: 0 0 1px; align-self: stretch; background: var(--line); }
+
+button, select {
+  font: inherit; font-size: .9rem; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button:disabled { opacity: .4; cursor: default; }
+
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px 20px;
+}
+.panel.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.panel-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.panel-head .sub { color: var(--muted); font-size: .9rem; }
+.cx { font-family: var(--font-mono); font-size: .8rem; font-weight: 600; color: var(--accent-ink); background: var(--accent-soft); border-radius: 4px; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
+.viz-col, .code-col { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+
+.viz { background: var(--surface-2); border-radius: 8px; padding: 10px; overflow-x: auto; }
+.viz svg { display: block; width: 100%; height: auto; min-width: 540px; }
+.viz .grid { stroke: var(--line); stroke-width: 1; }
+.viz .sepl { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 4; opacity: .6; }
+.viz .lbl { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+.viz .lane-lbl { fill: var(--muted); font-family: var(--font-mono); font-size: 11.5px; }
+.viz .lane-lbl.res { fill: var(--ink); font-weight: 600; }
+.viz .iv { fill: var(--rock); stroke: var(--rock-top); stroke-width: 1; }
+.viz .iv.dim { opacity: .28; }
+.viz .iv.cur, .viz .iv.build { fill: var(--accent); stroke: var(--accent); }
+.viz .iv.cmp { fill: var(--second); stroke: var(--second); }
+.viz .iv.res { fill: var(--water); stroke: var(--water); }
+.viz .iv.res.fresh { fill: var(--water-fresh); stroke: var(--water-fresh); }
+.viz .iv.fresh { animation: grow .45s ease-out; transform-box: fill-box; transform-origin: left; }
+.viz .ivt { font-family: var(--font-mono); font-size: 11px; font-weight: 600; fill: var(--on-rock); pointer-events: none; }
+.viz .ivt.dim { opacity: .45; }
+.viz .ivt.cur, .viz .ivt.build { fill: var(--on-accent); }
+.viz .ivt.cmp { fill: var(--on-second); }
+.viz .ivt.res { fill: var(--on-water); }
+.viz .ivt.res.fresh { fill: var(--on-fresh); }
+.viz .ivt.out { fill: var(--ink); font-weight: 400; }
+.viz .guide { stroke-width: 2; stroke-dasharray: 5 4; }
+.viz .guide.a { stroke: var(--accent); }
+.viz .guide.b { stroke: var(--second); }
+.viz .gtxt { font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+.viz .gtxt.a { fill: var(--accent-ink); }
+.viz .gtxt.b { fill: var(--second); }
+@keyframes grow { from { transform: scaleX(.15); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .viz .iv.fresh { animation: none; } }
+
+.msg { background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 4px; padding: 10px 12px; font-size: .92rem; min-height: 3.2em; }
+.msg code, .note code { font-family: var(--font-mono); font-size: .88em; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls .stepno { font-family: var(--font-mono); font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: auto; }
+.controls input[type=range] { flex: 1 1 100%; accent-color: var(--accent); }
+.controls button { min-width: 42px; }
+
+.code { font-variant-ligatures: none; background: var(--surface-2); border-radius: 8px; padding: 8px 0; overflow-x: auto; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; }
+.code .ln { display: flex; white-space: pre; padding: 0 12px 0 0; border-left: 3px solid transparent; }
+.code .ln.hl { background: var(--code-hl); border-left-color: var(--accent); }
+.code .no { flex: 0 0 2.6em; text-align: right; padding-right: 12px; color: var(--cm); user-select: none; }
+.code .kw { color: var(--kw); font-weight: 600; }
+.code .cm { color: var(--cm); font-style: italic; }
+.code .nm { color: var(--num); }
+.note { font-size: .82rem; color: var(--muted); margin-top: -4px; }
+
+.vars { display: flex; flex-direction: column; gap: 8px; }
+.frame { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; transition: opacity .2s; }
+.frame.inner { border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; }
+.frame.idle { opacity: .5; }
+.frame h3 { margin: 0; font-family: var(--font-mono); font-size: .78rem; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+.frame h3 .fn { color: var(--kw); }
+.frame h3 .tag { font-family: var(--font-body); font-weight: 500; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; margin-left: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px 6px; min-width: 0; display: flex; flex-direction: column; gap: 2px; transition: background .2s, border-color .2s; }
+.tile .k { font-variant-ligatures: none; font-family: var(--font-mono); font-size: .72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .v { font-family: var(--font-mono); font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; white-space: nowrap; }
+.tile .v.empty { color: var(--muted); font-weight: 400; }
+.tile .v.t { color: var(--ok); }
+.tile .v.f { color: var(--second); }
+.tile.chg { border-color: var(--accent); background: var(--accent-soft); }
+.tile.chg .v:not(.t):not(.f) { color: var(--accent-ink); }
+.tile.wide { grid-column: 1 / -1; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; min-height: 28px; align-items: center; }
+.chip { font-family: var(--font-mono); font-size: .82rem; font-weight: 600; min-width: 28px; height: 28px; padding: 0 7px; display: inline-grid; place-items: center; border-radius: 4px; border: 2px solid var(--accent); color: var(--ink); background: var(--surface); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chip.new { background: var(--accent); color: var(--on-accent); }
+.chip-gap { color: var(--muted); font-family: var(--font-mono); font-size: .8rem; padding: 0 2px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .82rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 18px; height: 10px; border-radius: 3px; display: inline-block; }
+.result { font-family: var(--font-mono); font-size: .9rem; overflow-wrap: anywhere; }
+.result.ok { color: var(--ok); font-weight: 600; }
+.kbd { font-size: .82rem; color: var(--muted); }
+kbd { font-family: var(--font-mono); font-size: .8em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+
+@media (max-width: 860px) { .panel { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Merge Intervals, pas à pas</h1>
+    <p class="lede">Quatre façons de fusionner des intervalles qui se chevauchent&nbsp;: comparer toutes les paires jusqu'à stabilité, trier puis balayer une seule fois, trier et fusionner récursivement la queue de liste, ou replier la liste triée avec <code>reduce</code>. Même entrée pour les quatre, pour comparer leur déroulé.</p>
+  </header>
+
+  <section class="config" aria-label="Configuration">
+    <label for="ivs">intervals</label>
+    <input type="text" id="ivs" value="[1, 3], [2, 6], [8, 10], [15, 18]" spellcheck="false">
+    <button id="apply">Appliquer</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="random" class="primary">Générer une configuration</button>
+    <button id="example">Exemple classique</button>
+    <span class="sep" aria-hidden="true"></span>
+    <label for="speed">vitesse</label>
+    <select id="speed">
+      <option value="0.5">0,5×</option>
+      <option value="1" selected>1×</option>
+      <option value="2">2×</option>
+      <option value="4">4×</option>
+    </select>
+    <span class="err" id="err" hidden></span>
+  </section>
+
+  <div class="legend">
+    <span><i class="sw" style="background:var(--rock)"></i>intervalle d'entrée</span>
+    <span><i class="sw" style="background:var(--rock);opacity:.3"></i>déjà traité / absorbé</span>
+    <span><i class="sw" style="background:var(--accent)"></i>intervalle en construction</span>
+    <span><i class="sw" style="background:var(--second)"></i>intervalle comparé</span>
+    <span><i class="sw" style="background:var(--water)"></i>résultat</span>
+    <span class="kbd"><kbd>←</kbd> <kbd>→</kbd> étape · <kbd>Espace</kbd> lecture · s'applique au panneau encadré</span>
+  </div>
+
+  <section class="panel" id="pN"></section>
+  <section class="panel" id="pS"></section>
+  <section class="panel" id="pR"></section>
+  <section class="panel" id="pD"></section>
+</div>
+
+<script>
+const CODE = {
+  naive: `def merge_intervals_naive(intervals):
+    intervals = intervals[:]
+    changed = True
+    while changed:
+        changed = False
+        new_intervals = []
+        used = set()
+        for i in range(len(intervals)):
+            if i in used: continue
+            merged = intervals[i]
+            for j in range(i + 1, len(intervals)):
+                if j in used: continue
+                if overlap(merged, intervals[j]):
+                    merged = merge(merged, intervals[j])
+                    used.add(j)
+                    changed = True
+            new_intervals.append(merged)
+            used.add(i)
+        intervals = new_intervals
+    return intervals`,
+  sorted: `def merge_intervals_sorted(intervals):
+    if not intervals: return []
+    intervals.sort(key=lambda x: x[0])
+    merged = [intervals[0]]
+    for start, end in intervals[1:]:
+        last_start, last_end = merged[-1]
+        if start <= last_end:
+            merged[-1][1] = max(last_end, end)
+        else:
+            merged.append([start, end])
+    return merged`,
+  recursive: `def merge_recursive(intervals):
+    if not intervals: return []
+    if len(intervals) == 1: return intervals
+    intervals = sorted(intervals, key=lambda x: x[0])
+    first = intervals[0]
+    rest = intervals[1:]
+    merged_rest = merge_recursive(rest)
+    merged_first = first
+    new_rest = []
+    for interval in merged_rest:
+        if overlap(merged_first, interval):
+            merged_first = merge(merged_first, interval)
+        else:
+            new_rest.append(interval)
+    return [merged_first] + new_rest`,
+  reduce: `from functools import reduce
+
+def merge_two(a, b):
+    """Fusionne deux intervalles s'ils se chevauchent, sinon renvoie None."""
+    if a[0] <= b[1] and b[0] <= a[1]:
+        return [min(a[0], b[0]), max(a[1], b[1])]
+    return None
+
+def merge_accumulator(acc, interval):
+    """Fonction d'accumulation pour reduce."""
+    if not acc:
+        return [interval]
+
+    last = acc[-1]
+    merged = merge_two(last, interval)
+
+    if merged:
+        return acc[:-1] + [merged]
+    else:
+        return acc + [interval]
+
+def merge_with_reduce(intervals):
+    """Fusion des intervalles via reduce (version fonctionnelle)."""
+    if not intervals:
+        return []
+
+    intervals = sorted(intervals, key=lambda x: x[0])
+
+    return reduce(merge_accumulator, intervals, [])`
+};
+const HELPERS_NOTE = `Fonctions utilisées : <code>overlap(a, b)</code> vaut <code>a[0] &lt;= b[1] and b[0] &lt;= a[1]</code> (deux intervalles qui se touchent comptent comme chevauchants, comme le <code>&lt;=</code> de la version triée) et <code>merge(a, b) = [min(a[0], b[0]), max(a[1], b[1])]</code>.`;
+
+/* ---------- Outils ---------- */
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const cp = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const F = iv => `[${iv[0]}, ${iv[1]}]`;
+const FL = l => "[" + l.map(F).join(", ") + "]";
+const overlaps = (a, b) => a[0] <= b[1] && b[0] <= a[1];
+const mergeIv = (a, b) => [Math.min(a[0], b[0]), Math.max(a[1], b[1])];
+const lane = (label, ivs, res = false) => ({ label, ivs, res });
+const plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
+
+function highlight(line) {
+  if (/^\s*(#|""")/.test(line)) return `<span class="cm">${esc(line)}</span>`;
+  let out = "", last = 0, m;
+  const re = /\b(def|for|in|if|not|else|while|return|lambda|continue|True|False|None|from|import|and)\b|\b(\d+)\b/g;
+  while ((m = re.exec(line))) {
+    out += esc(line.slice(last, m.index));
+    out += m[1] ? `<span class="kw">${m[1]}</span>` : `<span class="nm">${m[2]}</span>`;
+    last = re.lastIndex;
+  }
+  return out + esc(line.slice(last));
+}
+const renderCode = src => src.split("\n").map((l, i) =>
+  `<div class="ln" data-l="${i + 1}"><span class="no">${i + 1}</span><span>${highlight(l) || " "}</span></div>`).join("");
+
+/* ---------- Trace 1 : naïf, toutes les paires jusqu'à stabilité ---------- */
+function traceNaive(input) {
+  const steps = [];
+  let intervals = cp(input), changed, used, new_intervals, merged, i, j, pass = 0;
+  const V = () => cp({ changed, i, j, merged, used: used ? [...used].sort((a, b) => a - b) : undefined, intervals, new_intervals });
+  const lanes = (o) => ({
+    top: intervals.map((iv, k) => lane(`intervals[${k}]`, [{ iv, cls: k === j ? "cmp" : k === i ? "cur" : (used && used.has(k)) ? "dim" : "" }])),
+    bottom: [
+      lane("merged", merged ? [{ iv: merged, cls: "build" + (o.freshM ? " fresh" : "") }] : []),
+      lane("new_intervals", (new_intervals || []).map((iv, m, a) => ({ iv, cls: "res" + (o.freshR && m === a.length - 1 ? " fresh" : "") })), true)
+    ]
+  });
+  const push = (lines, msg, o = {}) => steps.push({ lines, msg, vars: V(), lanes: cp(lanes(o)), tag: pass ? `passe ${pass}` : "", ...o });
+
+  push([2], `On travaille sur une copie de la liste : ${plural(intervals.length, "intervalle")}.`);
+  changed = true;
+  push([3], `<code>changed = True</code> pour entrer au moins une fois dans la boucle.`);
+  while (true) {
+    if (!changed) { push([4], `<code>changed</code> est faux : la passe ${pass} n'a rien fusionné, la liste est stable.`); break; }
+    pass++;
+    push([4], pass === 1 ? `Passe 1.` : `La passe ${pass - 1} a fusionné quelque chose : on refait une passe complète, au cas où un intervalle agrandi touche maintenant un voisin qu'on avait déjà dépassé.`);
+    changed = false; new_intervals = []; used = new Set(); i = j = merged = undefined;
+    push([5, 6, 7], `On remet <code>changed</code> à faux et on prépare la nouvelle liste et l'ensemble <code>used</code> des indices déjà absorbés.`);
+    for (i = 0; i < intervals.length; i++) {
+      j = undefined; merged = undefined;
+      if (used.has(i)) { push([8, 9], `<code>intervals[${i}]</code> a déjà été absorbé par un intervalle précédent : on le saute.`); continue; }
+      merged = cp(intervals[i]);
+      push([8, 10], `On part de <code>intervals[${i}] = ${F(merged)}</code> et on essaie de lui coller tous les intervalles suivants.`);
+      for (j = i + 1; j < intervals.length; j++) {
+        if (used.has(j)) { push([11, 12], `<code>intervals[${j}]</code> est déjà absorbé : on l'ignore.`); continue; }
+        const ov = overlaps(merged, intervals[j]);
+        push([11, 13], ov ? `<code>${F(merged)}</code> et <code>intervals[${j}] = ${F(intervals[j])}</code> se chevauchent.`
+                          : `<code>${F(merged)}</code> et <code>intervals[${j}] = ${F(intervals[j])}</code> sont disjoints.`);
+        if (ov) {
+          merged = mergeIv(merged, intervals[j]); used.add(j); changed = true;
+          push([14, 15, 16], `Fusion : <code>merged = ${F(merged)}</code>. L'indice ${j} est marqué comme absorbé et <code>changed = True</code>.`, { freshM: true });
+        }
+      }
+      j = undefined;
+      new_intervals.push(merged); used.add(i);
+      push([17, 18], `On range <code>${F(merged)}</code> dans <code>new_intervals</code>.`, { freshR: true });
+    }
+    i = undefined; merged = undefined;
+    intervals = new_intervals;
+    push([19], `Fin de la passe ${pass} : <code>intervals</code> contient maintenant ${plural(intervals.length, "intervalle")}.`);
+  }
+  push([20], `<code>return ${FL(intervals)}</code> après ${plural(pass, "passe")}. Chaque passe compare toutes les paires : O(n²), et il peut falloir plusieurs passes.`, { done: true });
+  return { steps, result: intervals };
+}
+
+/* ---------- Trace 2 : tri puis un seul balayage ---------- */
+function traceSorted(input) {
+  const steps = [];
+  let intervals = cp(input), merged, k, start, end, last_start, last_end, cond;
+  const V = () => cp({ start, end, last_start, last_end, cond, intervals, merged });
+  const lanes = (o) => ({
+    top: intervals.map((iv, idx) => lane(`intervals[${idx}]`, [{ iv, cls: idx === k && k > 0 ? "cmp" : (k !== undefined && idx <= k && !(idx === k && k > 0)) ? "dim" : "" }])),
+    bottom: [lane("merged", (merged || []).map((iv, m, a) => ({ iv, cls: (m === a.length - 1 && !o.done ? "build" : "res") + (o.fresh && m === a.length - 1 ? " fresh" : "") })), true)]
+  });
+  const push = (lines, msg, o = {}) => steps.push({ lines, msg, vars: V(), lanes: cp(lanes(o)), ...o });
+
+  if (!intervals.length) { push([2], `Liste vide : on renvoie <code>[]</code>.`, { done: true }); return { steps, result: [] }; }
+  push([2], `La liste n'est pas vide (${plural(intervals.length, "intervalle")}).`);
+  intervals.sort((a, b) => a[0] - b[0]);
+  push([3], `Tri par début : <code>${FL(intervals)}</code>. Après le tri, un intervalle ne peut chevaucher que le bloc qu'on est en train de construire : un seul passage suffit.`);
+  k = 0; merged = [cp(intervals[0])];
+  push([4], `<code>merged</code> démarre avec le premier intervalle. En Python, <code>merged[0]</code> est le même objet que <code>intervals[0]</code> : la ligne 8 modifiera aussi la liste reçue.`, { fresh: true });
+  for (k = 1; k < intervals.length; k++) {
+    [start, end] = intervals[k];
+    [last_start, last_end] = merged[merged.length - 1];
+    cond = undefined;
+    push([5, 6], `On lit <code>intervals[${k}] = ${F([start, end])}</code> et le dernier bloc construit <code>merged[-1] = ${F([last_start, last_end])}</code>.`);
+    cond = start <= last_end;
+    push([7], cond ? `<code>start (${start}) &lt;= last_end (${last_end})</code> : l'intervalle commence avant la fin du bloc, ils se chevauchent.`
+                   : `<code>start (${start}) &gt; last_end (${last_end})</code> : il y a un trou entre le bloc et l'intervalle.`,
+      { guides: [{ x: last_end, label: "last_end", cls: "a" }, { x: start, label: "start", cls: "b" }] });
+    if (cond) {
+      const nv = Math.max(last_end, end);
+      merged[merged.length - 1][1] = nv;
+      push([8], nv > last_end ? `On étend le bloc : fin = <code>max(${last_end}, ${end}) = ${nv}</code>.` : `L'intervalle est inclus dans le bloc : <code>max(${last_end}, ${end}) = ${nv}</code>, rien ne change.`, { fresh: nv > last_end });
+    } else {
+      merged.push([start, end]);
+      push([9, 10], `On ferme le bloc précédent et on en ouvre un nouveau : <code>${F([start, end])}</code>.`, { fresh: true });
+    }
+  }
+  start = end = last_start = last_end = cond = undefined;
+  push([11], `<code>return ${FL(merged)}</code>. Le tri coûte O(n log n), le balayage O(n).`, { done: true });
+  return { steps, result: merged };
+}
+
+/* ---------- Trace 3 : récursif sur la queue ---------- */
+function traceRecursive(input) {
+  const steps = [], stack = [];
+  const lanesOf = (f, o) => {
+    const absorbed = !!f.merged_rest;
+    return {
+      top: f.intervals.map((iv, idx) => lane(`intervals[${idx}]`, [{ iv, cls: absorbed ? "dim" : (idx === 0 && f.first ? "cur" : "") }])),
+      bottom: [
+        lane("merged_rest", (f.merged_rest || []).map(iv => ({ iv, cls: (f.interval && same(iv, f.interval) ? "cmp" : "res") + (o.freshRest ? " fresh" : "") })), true),
+        lane("merged_first", f.merged_first ? [{ iv: f.merged_first, cls: "build" + (o.freshM ? " fresh" : "") }] : [], true),
+        lane("new_rest", (f.new_rest || []).map((iv, m, a) => ({ iv, cls: "res" + (o.freshN && m === a.length - 1 ? " fresh" : "") })), true),
+        lane("return", (f.ret || []).map(iv => ({ iv, cls: "res fresh" })), true)
+      ]
+    };
+  };
+  const push = (lines, msg, o = {}) => {
+    const f = stack[stack.length - 1];
+    steps.push({ lines, msg, frames: cp(stack), lanes: cp(lanesOf(f, o)), tag: `profondeur ${f.depth}`, ...o });
+  };
+  function rec(intervals, depth) {
+    const f = { depth, intervals: cp(intervals) };
+    stack.push(f);
+    push([1], depth === 0 ? `Appel initial avec ${plural(intervals.length, "intervalle")}.` : `Appel récursif, profondeur ${depth}, sur <code>rest</code> : ${plural(intervals.length, "intervalle")}.`);
+    if (!intervals.length) { f.ret = []; push([2], `Liste vide : on renvoie <code>[]</code>.`, { done: depth === 0 }); stack.pop(); return []; }
+    if (intervals.length === 1) {
+      f.ret = cp(intervals);
+      push([2, 3], `Cas de base : un seul intervalle, on le renvoie tel quel.`, { done: depth === 0 });
+      stack.pop(); return cp(intervals);
+    }
+    f.intervals = cp(intervals).sort((a, b) => a[0] - b[0]);
+    push([2, 3, 4], depth === 0 ? `Tri par début : <code>${FL(f.intervals)}</code>.`
+                                : `On retrie, alors que <code>rest</code> est déjà trié : ce travail est refait à chaque niveau de récursion.`);
+    f.first = cp(f.intervals[0]);
+    push([5], `<code>first = ${F(f.first)}</code>, l'intervalle qui commence le plus tôt.`);
+    f.rest = cp(f.intervals.slice(1));
+    push([6], `<code>rest</code> contient les ${plural(f.rest.length, "autre")}.`);
+    push([7], `On délègue la fusion de <code>rest</code> à un appel récursif. Cet appel-ci attend son résultat.`);
+    const mr = rec(f.rest, depth + 1);
+    f.merged_rest = cp(mr);
+    push([7], `Retour à la profondeur ${depth} : <code>merged_rest = ${FL(mr)}</code>, des intervalles disjoints et triés.`, { freshRest: true });
+    f.merged_first = cp(f.first); f.new_rest = [];
+    push([8, 9], `Il reste à insérer <code>first</code> : on le fait grossir en absorbant les blocs de <code>merged_rest</code> qu'il touche.`, { freshM: true });
+    for (const interval of mr) {
+      f.interval = cp(interval);
+      f.overlap = overlaps(f.merged_first, interval);
+      push([10, 11], f.overlap ? `<code>${F(f.merged_first)}</code> touche <code>${F(interval)}</code>.` : `<code>${F(f.merged_first)}</code> et <code>${F(interval)}</code> sont disjoints.`);
+      if (f.overlap) {
+        f.merged_first = mergeIv(f.merged_first, interval);
+        push([12], `Fusion : <code>merged_first = ${F(f.merged_first)}</code>.`, { freshM: true });
+      } else {
+        f.new_rest.push(cp(interval));
+        push([13, 14], `On garde <code>${F(interval)}</code> tel quel dans <code>new_rest</code>.`, { freshN: true });
+      }
+    }
+    f.interval = undefined; f.overlap = undefined;
+    f.ret = [cp(f.merged_first), ...cp(f.new_rest)];
+    push([15], depth === 0
+      ? `<code>return ${FL(f.ret)}</code>. Il y a eu n appels imbriqués, avec un tri et une boucle à chaque niveau : O(n²) en temps et une pile de profondeur n (limite de récursion Python vers 1000).`
+      : `On renvoie <code>${FL(f.ret)}</code> à l'appel de profondeur ${depth - 1}.`, { done: depth === 0 });
+    stack.pop();
+    return f.ret;
+  }
+  const result = rec(cp(input), 0);
+  return { steps, result };
+}
+
+/* ---------- Trace 4 : reduce sur la liste triée ---------- */
+function traceReduce(input) {
+  const steps = [];
+  let intervals = cp(input), acc, k, interval, last, merged, ret, inCall = false;
+  const n = intervals.length;
+  const V = () => cp({ outer: { intervals, acc }, inner: inCall ? { acc, interval, last, merged, ret } : undefined });
+  const lanes = (o) => ({
+    top: intervals.map((iv, idx) => lane(`intervals[${idx}]`, [{ iv, cls: idx === k ? "cmp" : (k !== undefined && idx < k) ? "dim" : "" }])),
+    bottom: [
+      lane("acc", (acc || []).map((iv, m, a) => ({ iv, cls: (m === a.length - 1 && !o.done ? "build" : "res") + (o.fresh && m === a.length - 1 ? " fresh" : "") })), true),
+      lane("merged", merged ? [{ iv: merged, cls: "build" + (o.freshM ? " fresh" : "") }] : [], true)
+    ]
+  });
+  const push = (lines, msg, o = {}) => steps.push({ lines, msg, vars: V(), lanes: cp(lanes(o)), tag: k !== undefined && k < n ? `appel ${k + 1} / ${n}` : "", ...o });
+
+  if (!n) { push([24, 25], `Liste vide : on renvoie <code>[]</code>.`, { done: true }); return { steps, result: [] }; }
+  push([24], `La liste n'est pas vide (${plural(n, "intervalle")}).`);
+  intervals = cp(intervals).sort((a, b) => a[0] - b[0]);
+  push([27], `Tri par début : <code>${FL(intervals)}</code>. <code>sorted</code> renvoie une nouvelle liste, l'entrée n'est pas modifiée.`);
+  acc = [];
+  push([29], `<code>reduce</code> part de l'accumulateur <code>[]</code> et va appeler <code>merge_accumulator(acc, interval)</code> pour chaque intervalle, dans l'ordre. Ce que renvoie un appel devient le <code>acc</code> du suivant.`);
+  for (k = 0; k < n; k++) {
+    interval = cp(intervals[k]); last = merged = ret = undefined; inCall = true;
+    push([29, 9], `<code>reduce</code> appelle <code>merge_accumulator(${FL(acc)}, ${F(interval)})</code>.`);
+    if (!acc.length) {
+      ret = [cp(interval)];
+      push([11, 12], `<code>acc</code> est vide : on renvoie <code>[${F(interval)}]</code>.`);
+    } else {
+      last = cp(acc[acc.length - 1]);
+      push([14], `<code>last = acc[-1] = ${F(last)}</code>, le dernier bloc construit.`);
+      const ov = overlaps(last, interval);
+      push([15, 3, 5], ov ? `<code>merge_two(${F(last)}, ${F(interval)})</code> : les deux intervalles se chevauchent.`
+                          : `<code>merge_two(${F(last)}, ${F(interval)})</code> : <code>interval[0] (${interval[0]}) &gt; last[1] (${last[1]})</code>, ils sont disjoints.`,
+        { guides: [{ x: last[1], label: "last[1]", cls: "a" }, { x: interval[0], label: "interval[0]", cls: "b" }] });
+      if (ov) {
+        merged = mergeIv(last, interval);
+        push([6], `<code>merge_two</code> renvoie <code>${F(merged)}</code>.`, { freshM: true });
+        ret = [...cp(acc.slice(0, -1)), cp(merged)];
+        push([17, 18], `<code>merged</code> n'est pas vide : on renvoie <code>acc[:-1] + [merged]</code>. C'est une nouvelle liste : les ${plural(acc.length - 1, "élément")} de <code>acc[:-1]</code> sont recopiés.`);
+      } else {
+        merged = null;
+        push([7], `<code>merge_two</code> renvoie <code>None</code>.`);
+        ret = [...cp(acc), cp(interval)];
+        push([17, 19, 20], `<code>merged</code> vaut <code>None</code> : on renvoie <code>acc + [interval]</code>, une nouvelle liste de ${plural(ret.length, "élément")} (copie de <code>acc</code>).`);
+      }
+    }
+    acc = cp(ret); interval = last = merged = ret = undefined; inCall = false;
+    push([29], `<code>reduce</code> récupère la valeur renvoyée : <code>acc = ${FL(acc)}</code>.`, { fresh: true });
+  }
+  push([29], `<code>reduce</code> a parcouru toute la liste et renvoie <code>${FL(acc)}</code>. Le tri coûte O(n log n), mais chaque appel recopie <code>acc</code> : jusqu'à O(n²) copies quand peu d'intervalles fusionnent.`, { done: true });
+  return { steps, result: acc };
+}
+
+/* ---------- Rendu SVG ---------- */
+const W = 760, LABW = 118, PADR = 18, TOP = 34, LH = 30, BOT = 28;
+function axisOf(input) {
+  let lo = Math.min(...input.map(v => v[0])), hi = Math.max(...input.map(v => v[1]));
+  if (hi === lo) hi = lo + 1;
+  const step = [1, 2, 5, 10, 20, 25, 50, 100].find(s => (hi - lo) / s <= 12) || 200;
+  const a0 = Math.floor(lo / step) * step, a1 = Math.ceil(hi / step) * step;
+  return { a0, a1: a1 === a0 ? a0 + step : a1, step };
+}
+function drawViz(s, ax, maxTop, nBottom) {
+  const PW = W - LABW - PADR;
+  const X = v => LABW + (v - ax.a0) / (ax.a1 - ax.a0) * PW;
+  const nRows = maxTop + nBottom;
+  const H = TOP + nRows * LH + BOT;
+  let g = "";
+  for (let t = ax.a0; t <= ax.a1 + 1e-9; t += ax.step) {
+    g += `<line class="grid" x1="${X(t)}" x2="${X(t)}" y1="${TOP - 4}" y2="${TOP + nRows * LH}"/>`;
+    g += `<text class="lbl" x="${X(t)}" y="${H - 8}" text-anchor="middle">${t}</text>`;
+  }
+  const rows = [...s.lanes.top.map((l, r) => [l, r]), ...s.lanes.bottom.map((l, r) => [l, maxTop + r])];
+  g += `<line class="sepl" x1="8" x2="${W - 8}" y1="${TOP + maxTop * LH}" y2="${TOP + maxTop * LH}"/>`;
+  for (const [l, r] of rows) {
+    const y = TOP + r * LH;
+    g += `<text class="lane-lbl${l.res ? " res" : ""}" x="${LABW - 10}" y="${y + LH / 2 + 4}" text-anchor="end">${l.label}</text>`;
+    for (const { iv, cls } of l.ivs) {
+      const x1 = X(iv[0]), w = Math.max(6, X(iv[1]) - x1);
+      g += `<rect class="iv ${cls}" x="${x1}" y="${y + 4}" width="${w}" height="${LH - 8}" rx="4"/>`;
+      const txt = F(iv), tw = txt.length * 6.8 + 8;
+      if (w >= tw) g += `<text class="ivt ${cls}" x="${x1 + w / 2}" y="${y + LH / 2 + 4}" text-anchor="middle">${txt}</text>`;
+      else if (x1 + w + tw < W) g += `<text class="ivt out" x="${x1 + w + 4}" y="${y + LH / 2 + 4}">${txt}</text>`;
+      else g += `<text class="ivt out" x="${x1 - 4}" y="${y + LH / 2 + 4}" text-anchor="end">${txt}</text>`;
+    }
+  }
+  (s.guides || []).forEach((gd, k) => {
+    const x = X(gd.x);
+    g += `<line class="guide ${gd.cls}" x1="${x}" x2="${x}" y1="${k ? 22 : 10}" y2="${TOP + nRows * LH}"/>`;
+    g += `<text class="gtxt ${gd.cls}" x="${x + 5}" y="${k ? 28 : 15}">${gd.label} = ${gd.x}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Intervalles sur un axe">${g}</svg>`;
+}
+
+/* ---------- Variables ---------- */
+function valHtml(t, v, pv) {
+  if (v === undefined) return `<span class="v empty">—</span>`;
+  if (t === "bool") return `<span class="v ${v ? "t" : "f"}">${v ? "True" : "False"}</span>`;
+  if (t === "num") return `<span class="v">${v}</span>`;
+  if (t === "iv") return v === null ? `<span class="v f">None</span>` : `<span class="v">${F(v)}</span>`;
+  const items = t === "set" ? v.map(String) : v.map(F);
+  const prevItems = pv === undefined ? null : (t === "set" ? pv.map(String) : pv.map(F));
+  if (!items.length) return `<div class="chips"><span class="chip-gap">${t === "set" ? "set() vide" : "[ ] vide"}</span></div>`;
+  return `<div class="chips">${items.map((x, j) =>
+    `<span class="chip${prevItems && (t === "set" ? !prevItems.includes(x) : prevItems[j] !== x) ? " new" : ""}">${x}</span>`).join("")}</div>`;
+}
+function tile(d, cur, prev) {
+  const v = cur ? cur[d.k] : undefined, pv = prev ? prev[d.k] : undefined;
+  const changed = prev !== undefined && v !== undefined && !same(v, pv);
+  const wide = d.t === "list" || d.t === "set";
+  return `<div class="tile${wide ? " wide" : ""}${changed ? " chg" : ""}"><span class="k" title="${d.label || d.k}">${d.label || d.k}</span>${valHtml(d.t, v, wide && prev !== undefined ? (pv || []) : undefined)}</div>`;
+}
+const frameHtml = (title, defs, cur, prev, cls = "", style = "") =>
+  `<div class="frame ${cls}" style="${style}"><h3>${title}</h3><div class="tiles">${defs.map(d => tile(d, cur, prev)).join("")}</div></div>`;
+
+const DEFS = {
+  naive: [{ k: "changed", t: "bool" }, { k: "i", t: "num" }, { k: "j", t: "num" }, { k: "merged", t: "iv" },
+          { k: "used", t: "set", label: "used (indices absorbés)" }, { k: "intervals", t: "list" }, { k: "new_intervals", t: "list" }],
+  sorted: [{ k: "start", t: "num" }, { k: "end", t: "num" }, { k: "last_start", t: "num" }, { k: "last_end", t: "num" },
+           { k: "cond", t: "bool", label: "start <= last_end" }, { k: "intervals", t: "list" }, { k: "merged", t: "list" }],
+  rec: [{ k: "first", t: "iv" }, { k: "merged_first", t: "iv" }, { k: "interval", t: "iv" }, { k: "overlap", t: "bool", label: "overlap(…)" },
+        { k: "intervals", t: "list" }, { k: "rest", t: "list" }, { k: "merged_rest", t: "list" }, { k: "new_rest", t: "list" }],
+  recIdle: [{ k: "first", t: "iv" }, { k: "intervals", t: "list" }],
+  redOut: [{ k: "intervals", t: "list" }, { k: "acc", t: "list", label: "acc (accumulateur de reduce)" }],
+  redIn: [{ k: "interval", t: "iv" }, { k: "last", t: "iv" }, { k: "merged", t: "iv", label: "merged = merge_two(…)" },
+          { k: "ret", t: "list", label: "valeur renvoyée (nouvel acc)" }]
+};
+function varsHtml(kind, s, prev) {
+  if (kind === "naive") return frameHtml(`<span class="fn">merge_intervals_naive</span>(intervals)${s.tag ? `<span class="tag">${s.tag}</span>` : ""}`, DEFS.naive, s.vars, prev ? prev.vars : undefined);
+  if (kind === "sorted") return frameHtml(`<span class="fn">merge_intervals_sorted</span>(intervals)`, DEFS.sorted, s.vars, prev ? prev.vars : undefined);
+  if (kind === "reduce") {
+    const active = !!s.vars.inner;
+    return frameHtml(`<span class="fn">merge_with_reduce</span>(intervals)`, DEFS.redOut, s.vars.outer, prev ? prev.vars.outer : undefined) +
+      frameHtml(`↳ <span class="fn">merge_accumulator</span>(acc, interval)<span class="tag">${active ? s.tag : "pas d'appel en cours"}</span>`,
+        DEFS.redIn, s.vars.inner, prev ? (prev.vars.inner || null) : undefined, "inner" + (active ? "" : " idle"), "margin-left:12px");
+  }
+  const n = s.frames.length;
+  return s.frames.map((f, d) => {
+    const active = d === n - 1;
+    const pf = prev ? (prev.frames[d] || null) : undefined;
+    const title = `${d ? "↳ " : ""}<span class="fn">merge_recursive</span>(${plural(f.intervals.length, "intervalle")})<span class="tag">profondeur ${d}${active ? "" : " · attend l'appel récursif"}</span>`;
+    return frameHtml(title, active ? DEFS.rec : DEFS.recIdle, f, pf, (d ? "inner" : "") + (active ? "" : " idle"), `margin-left:${Math.min(d, 6) * 12}px`);
+  }).join("");
+}
+
+/* ---------- Panneau générique ---------- */
+let speed = 1, activePanel = null, canonical = "";
+function makePanel(el, cfg) {
+  el.innerHTML = `
+    <div class="panel-head"><h2>${cfg.title}<span class="cx">${cfg.cx}</span></h2><span class="sub">${cfg.sub}</span></div>
+    <div class="viz-col">
+      <div class="viz"></div>
+      <div class="msg" aria-live="polite"></div>
+      <div class="controls">
+        <button data-a="first" title="Début" aria-label="Début">⏮</button>
+        <button data-a="prev" title="Étape précédente" aria-label="Étape précédente">◀</button>
+        <button data-a="play" class="primary" title="Tout exécuter">▶ Lecture</button>
+        <button data-a="next" title="Étape suivante" aria-label="Étape suivante">▶</button>
+        <button data-a="last" title="Fin" aria-label="Fin">⏭</button>
+        <span class="stepno"></span>
+        <input type="range" min="0" value="0" id="range-${el.id}" aria-label="Position dans le déroulé">
+      </div>
+    </div>
+    <div class="code-col">
+      <div class="code">${renderCode(cfg.code)}</div>
+      ${cfg.note ? `<div class="note">${cfg.note}</div>` : ""}
+      <div class="vars"></div>
+      <div class="result"></div>
+    </div>`;
+  const P = { el, i: 0, steps: [], timer: null };
+  const $ = s => el.querySelector(s);
+  const range = $("input[type=range]");
+  P.render = () => {
+    const s = P.steps[P.i], prev = P.steps[P.i - 1];
+    $(".viz").innerHTML = drawViz(s, P.ax, P.maxTop, P.nBottom);
+    $(".msg").innerHTML = s.msg;
+    $(".stepno").textContent = `étape ${P.i + 1} / ${P.steps.length}`;
+    range.max = P.steps.length - 1; range.value = P.i;
+    el.querySelectorAll(".code .ln").forEach(d => d.classList.toggle("hl", s.lines.includes(+d.dataset.l)));
+    $(".vars").innerHTML = varsHtml(cfg.kind, s, prev);
+    const r = $(".result");
+    if (s.done) {
+      const okSame = same([...P.result].sort((a, b) => a[0] - b[0]), JSON.parse(canonical));
+      r.textContent = `résultat : ${FL(P.result)}` + (okSame ? "  ✓ même ensemble que les autres versions" : "  ✗ diffère des autres versions");
+      r.className = "result" + (okSame ? " ok" : "");
+    } else { r.textContent = ""; r.className = "result"; }
+    $("[data-a=prev]").disabled = $("[data-a=first]").disabled = P.i === 0;
+    $("[data-a=next]").disabled = $("[data-a=last]").disabled = P.i === P.steps.length - 1;
+    $("[data-a=play]").textContent = P.timer ? "⏸ Pause" : (P.i === P.steps.length - 1 ? "↻ Rejouer" : "▶ Lecture");
+  };
+  P.stop = () => { clearTimeout(P.timer); P.timer = null; };
+  P.go = k => { P.i = Math.max(0, Math.min(P.steps.length - 1, k)); P.render(); };
+  const tick = () => {
+    if (P.i >= P.steps.length - 1) { P.stop(); P.render(); return; }
+    P.timer = setTimeout(tick, 850 / speed);
+    P.go(P.i + 1);
+  };
+  P.toggle = () => {
+    if (P.timer) { P.stop(); P.render(); return; }
+    if (P.i === P.steps.length - 1) P.i = 0;
+    P.timer = setTimeout(tick, 0); P.render();
+  };
+  P.load = input => {
+    P.stop();
+    const t = cfg.trace(input);
+    P.steps = t.steps; P.result = t.result; P.i = 0;
+    P.ax = axisOf(input);
+    P.maxTop = Math.max(1, ...P.steps.map(s => s.lanes.top.length));
+    P.nBottom = P.steps[0].lanes.bottom.length;
+    P.render();
+  };
+  el.addEventListener("click", e => {
+    setActive(P);
+    const a = e.target.closest("button")?.dataset.a;
+    if (!a) return;
+    if (a === "play") return P.toggle();
+    P.stop();
+    if (a === "first") P.go(0);
+    if (a === "prev") P.go(P.i - 1);
+    if (a === "next") P.go(P.i + 1);
+    if (a === "last") P.go(P.steps.length - 1);
+  });
+  range.addEventListener("input", () => { P.stop(); setActive(P); P.go(+range.value); });
+  return P;
+}
+function setActive(P) {
+  activePanel = P;
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p === P.el));
+}
+
+const panels = [
+  makePanel(document.getElementById("pN"), {
+    kind: "naive", code: CODE.naive, trace: traceNaive, note: HELPERS_NOTE, cx: "O(n²) par passe",
+    title: "1) Approche naïve : toutes les paires",
+    sub: "on compare chaque intervalle à tous les suivants, et on recommence tant qu'une fusion a eu lieu"
+  }),
+  makePanel(document.getElementById("pS"), {
+    kind: "sorted", code: CODE.sorted, trace: traceSorted, cx: "O(n log n)",
+    title: "2) Tri puis balayage",
+    sub: "une fois triés par début, il suffit de comparer chaque intervalle au dernier bloc construit"
+  }),
+  makePanel(document.getElementById("pR"), {
+    kind: "rec", code: CODE.recursive, trace: traceRecursive, note: HELPERS_NOTE, cx: "O(n²)",
+    title: "3) Version récursive",
+    sub: "on fusionne d'abord la queue de liste, puis on y insère le premier intervalle"
+  }),
+  makePanel(document.getElementById("pD"), {
+    kind: "reduce", code: CODE.reduce, trace: traceReduce, cx: "O(n log n) + copies",
+    title: "4) Version fonctionnelle avec reduce",
+    sub: "on trie, puis reduce replie la liste dans un accumulateur ; chaque appel renvoie une nouvelle liste au lieu de la modifier"
+  })
+];
+setActive(panels[1]);
+
+/* ---------- Configuration ---------- */
+const input = document.getElementById("ivs"), err = document.getElementById("err");
+const EXAMPLE = [[1, 3], [2, 6], [8, 10], [15, 18]];
+function load(ivs) {
+  input.value = ivs.map(F).join(", ");
+  err.hidden = true;
+  canonical = JSON.stringify(traceSorted(ivs).result);
+  panels.forEach(p => p.load(ivs));
+}
+function parse() {
+  const txt = input.value.trim();
+  const ivs = [...txt.matchAll(/\[\s*(-?\d+)\s*,\s*(-?\d+)\s*\]/g)].map(m => [+m[1], +m[2]]);
+  const leftover = txt.replace(/\[\s*-?\d+\s*,\s*-?\d+\s*\]/g, "").replace(/[\s,;\[\]]/g, "");
+  if (!ivs.length || leftover) return "Format attendu : [début, fin], [début, fin], … avec des entiers. Exemple : [1, 3], [2, 6], [8, 10].";
+  if (ivs.length > 10) return "10 intervalles maximum pour garder la visualisation lisible.";
+  const bad = ivs.find(([a, b]) => a > b);
+  if (bad) return `L'intervalle ${F(bad)} a un début plus grand que sa fin.`;
+  if (ivs.some(([a, b]) => Math.abs(a) > 999 || Math.abs(b) > 999)) return "Gardez les bornes entre -999 et 999.";
+  return ivs;
+}
+function randomConfig() {
+  let ivs, guard = 0;
+  do {
+    const n = 4 + Math.floor(Math.random() * 4);
+    ivs = Array.from({ length: n }, () => {
+      const a = Math.floor(Math.random() * 19);
+      return [a, a + 1 + Math.floor(Math.random() * 5)];
+    });
+    guard++;
+    const k = traceSorted(ivs).result.length;
+    if (k > 1 && k < n && !same(ivs, [...ivs].sort((x, y) => x[0] - y[0]))) break;
+  } while (guard < 100);
+  return ivs;
+}
+document.getElementById("apply").addEventListener("click", () => {
+  const r = parse();
+  if (typeof r === "string") { err.textContent = r; err.hidden = false; return; }
+  load(r);
+});
+input.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("apply").click(); });
+document.getElementById("random").addEventListener("click", () => load(randomConfig()));
+document.getElementById("example").addEventListener("click", () => load(EXAMPLE));
+document.getElementById("speed").addEventListener("change", e => { speed = +e.target.value; });
+
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input[type=text], select")) return;
+  const P = activePanel; if (!P) return;
+  if (e.key === "ArrowRight") { e.preventDefault(); P.stop(); P.go(P.i + 1); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); P.stop(); P.go(P.i - 1); }
+  else if (e.key === " " && !e.target.matches("button")) { e.preventDefault(); P.toggle(); }
+});
+
+load(EXAMPLE);
+</script>
+</body>
+</html>

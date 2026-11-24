@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trapping Rain Water pas à pas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: barre de configuration commune, puis deux paneaux (visualisation | code + variables) qui s'empilent sur mobile */
+:root {
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --surface-2: #eef1f4;
+  --ink: #1b232c;
+  --muted: #5d6a78;
+  --line: #d6dce3;
+  --rock: #6b7580;
+  --rock-top: #545d67;
+  --water: #5aa9e6;
+  --water-fresh: #1f7fd1;
+  --accent: #e0a100;
+  --accent-ink: #7a5600;
+  --accent-soft: rgba(224, 161, 0, .16);
+  --second: #c2410c;
+  --code-hl: rgba(224, 161, 0, .22);
+  --kw: #8a3ffc;
+  --cm: #7c8895;
+  --num: #0f766e;
+  --ok: #15803d;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171d; --surface: #1a2129; --surface-2: #222b35; --ink: #e6ebf0; --muted: #98a5b3; --line: #2f3a46;
+    --rock: #77818c; --rock-top: #8f99a4; --water: #3b8fd6; --water-fresh: #7cc4ff;
+    --accent: #f2b824; --accent-ink: #f7cf63; --accent-soft: rgba(242, 184, 36, .14); --second: #fb8a4e;
+    --code-hl: rgba(242, 184, 36, .18); --kw: #c4a2ff; --cm: #7d8996; --num: #5eead4; --ok: #4ade80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171d; --surface: #1a2129; --surface-2: #222b35; --ink: #e6ebf0; --muted: #98a5b3; --line: #2f3a46;
+  --rock: #77818c; --rock-top: #8f99a4; --water: #3b8fd6; --water-fresh: #7cc4ff;
+  --accent: #f2b824; --accent-ink: #f7cf63; --accent-soft: rgba(242, 184, 36, .14); --second: #fb8a4e;
+  --code-hl: rgba(242, 184, 36, .18); --kw: #c4a2ff; --cm: #7d8996; --num: #5eead4; --ok: #4ade80;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 48px;
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.01em; }
+h2 { font-size: 1.15rem; }
+.lede { color: var(--muted); max-width: 70ch; margin: 6px 0 0; }
+
+.config {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+  display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+}
+.config label { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.config input[type=text] {
+  flex: 1 1 260px; min-width: 0; font-family: var(--font-mono); font-size: .95rem; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); color: var(--ink);
+}
+.config .err { color: var(--second); font-size: .85rem; width: 100%; }
+.config .sep { flex: 0 0 1px; align-self: stretch; background: var(--line); }
+
+button, select {
+  font: inherit; font-size: .9rem; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #1b1300; font-weight: 600; }
+button:disabled { opacity: .4; cursor: default; }
+
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px 20px;
+}
+.panel.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.panel-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.panel-head .sub { color: var(--muted); font-size: .9rem; }
+.viz-col, .code-col { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+
+.viz { background: var(--surface-2); border-radius: 8px; padding: 10px; overflow-x: auto; }
+.viz svg { display: block; width: 100%; height: auto; min-width: 280px; }
+.viz .cell-grid { stroke: var(--line); stroke-width: 1; fill: none; }
+.viz .rock { fill: var(--rock); stroke: var(--rock-top); stroke-width: 1; }
+.viz .water { fill: var(--water); }
+.viz .water.fresh { fill: var(--water-fresh); animation: pop .45s ease-out; transform-box: fill-box; transform-origin: bottom; }
+.viz .lbl { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+.viz .lbl.on { fill: var(--accent-ink); font-weight: 600; }
+.viz .band { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.viz .mark { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.viz .cursor { fill: var(--accent); }
+.viz .cursor2 { fill: var(--second); }
+.viz .ptxt { font-family: var(--font-display); font-weight: 700; font-size: 13px; fill: var(--ink); }
+.viz .maxline { stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 7 4; }
+.viz .maxline.r { stroke: var(--second); }
+.viz .span { stroke: var(--accent); stroke-width: 2; fill: none; }
+.viz .done-col { fill: var(--ink); opacity: .06; }
+@keyframes pop { from { transform: scaleY(.1); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .viz .water.fresh { animation: none; } }
+
+.msg { background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 4px; padding: 10px 12px; font-size: .92rem; min-height: 3.2em; }
+.msg code, .vars code { font-family: var(--font-mono); font-size: .88em; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls .stepno { font-family: var(--font-mono); font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: auto; }
+.controls input[type=range] { flex: 1 1 100%; accent-color: var(--accent); }
+.controls button { min-width: 42px; }
+
+.code { background: var(--surface-2); border-radius: 8px; padding: 8px 0; overflow-x: auto; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; }
+.code .ln { display: flex; white-space: pre; padding: 0 12px 0 0; border-left: 3px solid transparent; }
+.code .ln.hl { background: var(--code-hl); border-left-color: var(--accent); }
+.code .no { flex: 0 0 2.6em; text-align: right; padding-right: 12px; color: var(--cm); user-select: none; }
+.code .kw { color: var(--kw); font-weight: 600; }
+.code .cm { color: var(--cm); font-style: italic; }
+.code .nm { color: var(--num); }
+
+.vars { display: flex; flex-direction: column; gap: 8px; }
+.frame { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; transition: opacity .2s; }
+.frame.inner { margin-left: 14px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; }
+.frame.idle { opacity: .45; }
+.frame h3 { margin: 0; font-family: var(--font-mono); font-size: .78rem; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+.frame h3 .fn { color: var(--kw); }
+.frame h3 .tag { font-family: var(--font-body); font-weight: 500; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; margin-left: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px 6px; min-width: 0; display: flex; flex-direction: column; gap: 2px; transition: background .2s, border-color .2s; }
+.tile .k { font-family: var(--font-mono); font-size: .72rem; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .v { font-family: var(--font-mono); font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.tile .v.empty { color: var(--muted); font-weight: 400; }
+.tile.chg { border-color: var(--accent); background: var(--accent-soft); }
+.tile.chg .v { color: var(--accent-ink); }
+.tile.wide { grid-column: 1 / -1; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; min-height: 28px; align-items: center; }
+.chip { font-family: var(--font-mono); font-size: .85rem; font-weight: 600; min-width: 28px; height: 28px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 4px; border: 2px solid var(--accent); color: var(--ink); background: var(--surface); font-variant-numeric: tabular-nums; }
+.chip.new, .chip.end { background: var(--accent); color: #1b1300; }
+.chip-gap { color: var(--muted); font-family: var(--font-mono); font-size: .8rem; padding: 0 2px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .82rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+.result { font-family: var(--font-mono); font-size: .9rem; }
+.result.ok { color: var(--ok); font-weight: 600; }
+.kbd { font-size: .82rem; color: var(--muted); }
+kbd { font-family: var(--font-mono); font-size: .8em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+
+@media (max-width: 860px) { .panel { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Trapping Rain Water, pas à pas</h1>
+    <p class="lede">Deux façons de compter l'eau retenue entre les barres&nbsp;: niveau par niveau (parcours horizontal) ou avec deux pointeurs qui se rapprochent (parcours vertical). Même configuration pour les deux, pour comparer leur déroulé.</p>
+  </header>
+
+  <section class="config" aria-label="Configuration">
+    <label for="heights">height</label>
+    <input type="text" id="heights" value="0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1" spellcheck="false">
+    <button id="apply">Appliquer</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="random" class="primary">Générer une configuration</button>
+    <button id="example">Exemple classique</button>
+    <span class="sep" aria-hidden="true"></span>
+    <label for="speed">vitesse</label>
+    <select id="speed">
+      <option value="0.5">0,5×</option>
+      <option value="1" selected>1×</option>
+      <option value="2">2×</option>
+      <option value="4">4×</option>
+    </select>
+    <span class="err" id="err" hidden></span>
+  </section>
+
+  <div class="legend">
+    <span><i class="sw" style="background:var(--rock)"></i>roche (barre)</span>
+    <span><i class="sw" style="background:var(--water)"></i>eau comptée</span>
+    <span><i class="sw" style="background:var(--water-fresh)"></i>eau ajoutée à cette étape</span>
+    <span><i class="sw" style="background:var(--accent)"></i>curseur / niveau / left_max</span>
+    <span><i class="sw" style="background:var(--second)"></i>right / right_max</span>
+    <span class="kbd"><kbd>←</kbd> <kbd>→</kbd> étape · <kbd>Espace</kbd> lecture · s'applique au panneau encadré</span>
+  </div>
+
+  <section class="panel" id="pA"></section>
+  <section class="panel" id="pB"></section>
+</div>
+
+<script>
+const CODE_A = `def trap( height):
+    """
+    :type height: List[int]
+    :rtype: int
+    """
+
+    def compute_water_blocks_on_level_n(n) :
+        rock_index = []
+        for i, level in enumerate(height) :
+            if level > n :
+                rock_index.append(i)
+        return rock_index[-1] +1 - rock_index[0] - len(rock_index)
+
+    total = 0
+    max_level = max(height)
+
+    for i in range(max_level):
+        total += compute_water_blocks_on_level_n(i)
+
+    return total`;
+
+const CODE_B = `def trap( height):
+
+    # On part de chaque côté et on réduit
+    left, right = 0, len(height) - 1
+    left_max, right_max = height[left], height[right]
+    total = 0
+
+
+    while left < right:
+        if left_max < right_max:
+            left += 1
+            left_max = max(left_max, height[left])
+            total += left_max - height[left]
+
+        else:
+            right -= 1
+            right_max = max(right_max, height[right])
+            total += right_max - height[right]
+
+    return total`;
+
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function highlight(line, inDoc) {
+  if (inDoc || /^\s*(""")/.test(line) || /^\s*#/.test(line)) return `<span class="cm">${esc(line)}</span>`;
+  let out = "", last = 0;
+  const re = /\b(def|for|in|if|else|while|return)\b|\b(\d+)\b/g;
+  let m;
+  while ((m = re.exec(line))) {
+    out += esc(line.slice(last, m.index));
+    out += m[1] ? `<span class="kw">${m[1]}</span>` : `<span class="nm">${m[2]}</span>`;
+    last = re.lastIndex;
+  }
+  return out + esc(line.slice(last));
+}
+function renderCode(src) {
+  let inDoc = false;
+  return src.split("\n").map((l, i) => {
+    const isDocDelim = /^\s*"""/.test(l);
+    const html = highlight(l, inDoc || isDocDelim);
+    if (isDocDelim) inDoc = !inDoc;
+    return `<div class="ln" data-l="${i + 1}"><span class="no">${i + 1}</span><span>${html || " "}</span></div>`;
+  }).join("");
+}
+const fmtList = a => "[" + a.join(", ") + "]";
+
+/* ---------- Trace 1 : parcours horizontal (niveau par niveau) ---------- */
+function traceA(h) {
+  const steps = [], water = new Set();
+  const M = Math.max(...h);
+  let total = 0;
+  const snap = (o) => steps.push({ water: [...water], fresh: [], ...o });
+  snap({ lines: [14], outer: { total }, msg: `On initialise <code>total = 0</code>.` });
+  snap({ lines: [15], outer: { total, max_level: M }, msg: `La barre la plus haute vaut <code>${M}</code> : il y a ${M} tranche${M > 1 ? "s" : ""} horizontale${M > 1 ? "s" : ""} à examiner (niveaux 0 à ${M - 1}).` });
+  for (let n = 0; n < M; n++) {
+    const outer = { total, max_level: M, i: n };
+    snap({ lines: [17, 18], outer, level: n, msg: `Niveau <code>${n}</code> : on regarde la tranche entre les hauteurs ${n} et ${n + 1} et on appelle <code>compute_water_blocks_on_level_n(${n})</code>.` });
+    const rock = [];
+    snap({ lines: [8], outer, inner: { n, rock_index: [] }, level: n, rock: [], msg: `On va lister les indices des barres qui dépassent le niveau ${n} (les « roches » de cette tranche).` });
+    for (let i = 0; i < h.length; i++) {
+      const hit = h[i] > n;
+      if (hit) rock.push(i);
+      snap({
+        lines: hit ? [9, 10, 11] : [9, 10], outer, inner: { n, i, level: h[i], rock_index: [...rock] }, level: n, rock: [...rock], cursor: i,
+        msg: hit ? `<code>height[${i}] = ${h[i]} &gt; ${n}</code> : la barre traverse la tranche, on ajoute l'indice ${i}.`
+                 : `<code>height[${i}] = ${h[i]} ≤ ${n}</code> : la barre est sous la tranche, rien à ajouter.`
+      });
+    }
+    const a = rock[0], b = rock[rock.length - 1];
+    const w = b + 1 - a - rock.length;
+    const fresh = [];
+    for (let c = a; c <= b; c++) if (h[c] <= n) { water.add(c + "," + n); fresh.push(c + "," + n); }
+    steps.push({
+      water: [...water], fresh, lines: [12], outer, inner: { n, rock_index: [...rock], retour: w }, level: n, rock: [...rock], span: [a, b],
+      msg: `Entre la première roche (${a}) et la dernière (${b}) il y a <code>${b} + 1 − ${a} = ${b + 1 - a}</code> cases, dont <code>${rock.length}</code> roches. Il reste <code>${w}</code> case${w > 1 ? "s" : ""} d'eau sur ce niveau.`
+    });
+    total += w;
+    snap({ lines: [18], outer: { total, max_level: M, i: n }, level: n, msg: `<code>total += ${w}</code> → <code>total = ${total}</code>.` });
+  }
+  snap({ lines: [20], outer: { total, max_level: M }, done: true, msg: `Fin : <code>return ${total}</code>. Le coût est O(n × max_level) : on reparcourt tout le tableau à chaque niveau.` });
+  return { steps, total };
+}
+
+/* ---------- Trace 2 : deux pointeurs (parcours vertical) ---------- */
+function traceB(h) {
+  const steps = [], water = new Set();
+  const n = h.length;
+  let left = 0, right = n - 1, lm = h[left], rm = h[right], total = 0;
+  const st = () => ({ left, right, left_max: lm, right_max: rm, total });
+  const snap = (o) => steps.push({ water: [...water], fresh: [], L: left, R: right, lm, rm, ...o });
+  snap({ lines: [4], vars: { left, right }, lm: null, rm: null, msg: `Un pointeur à chaque extrémité : <code>left = 0</code>, <code>right = ${right}</code>.` });
+  snap({ lines: [5], vars: { left, right, left_max: lm, right_max: rm }, msg: `Les maxima vus de chaque côté démarrent avec les barres de bord : <code>left_max = ${lm}</code>, <code>right_max = ${rm}</code>.` });
+  snap({ lines: [6], vars: st(), msg: `<code>total = 0</code>.` });
+  while (true) {
+    const cond = left < right;
+    snap({ lines: [9], vars: st(), msg: cond ? `<code>${left} &lt; ${right}</code> : il reste des colonnes entre les pointeurs, on continue.` : `<code>left = right = ${left}</code> : les pointeurs se sont rejoints, toutes les colonnes ont été traitées.` });
+    if (!cond) break;
+    const goLeft = lm < rm;
+    snap({
+      lines: goLeft ? [10] : [10, 15], vars: st(), side: goLeft ? "L" : "R",
+      msg: goLeft ? `<code>left_max (${lm}) &lt; right_max (${rm})</code> : le côté gauche est le plus bas. À droite il existe une barre au moins aussi haute que ${rm}, donc l'eau au-dessus de la prochaine colonne de gauche ne dépend que de <code>left_max</code>.`
+                  : `<code>left_max (${lm}) ≥ right_max (${rm})</code> : le côté droit est le plus bas (ou égal). L'eau au-dessus de la prochaine colonne de droite ne dépend que de <code>right_max</code>.`
+    });
+    let c, m, add;
+    if (goLeft) { left++; c = left; lm = Math.max(lm, h[c]); m = lm; }
+    else { right--; c = right; rm = Math.max(rm, h[c]); m = rm; }
+    add = m - h[c];
+    const fresh = [];
+    for (let r = h[c]; r < m; r++) { water.add(c + "," + r); fresh.push(c + "," + r); }
+    total += add;
+    const name = goLeft ? "left_max" : "right_max";
+    steps.push({
+      water: [...water], fresh, L: left, R: right, lm, rm, lines: goLeft ? [11, 12, 13] : [16, 17, 18], vars: st(), side: goLeft ? "L" : "R", col: c,
+      msg: `On décale ${goLeft ? "<code>left</code> vers la droite" : "<code>right</code> vers la gauche"} (colonne ${c}, hauteur ${h[c]}). <code>${name} = ${m}</code>. ` +
+           (add > 0 ? `L'eau monte jusqu'à ${m} : <code>${m} − ${h[c]} = ${add}</code> case${add > 1 ? "s" : ""} → <code>total = ${total}</code>.`
+                    : `La barre atteint ${name}, aucune eau ici → <code>total = ${total}</code>.`)
+    });
+  }
+  snap({ lines: [20], vars: st(), done: true, msg: `Fin : <code>return ${total}</code>. Un seul passage, O(n) en temps et O(1) en mémoire.` });
+  return { steps, total };
+}
+
+/* ---------- Rendu SVG ---------- */
+const CS = 34, PADL = 26, PADT = 10;
+function drawViz(h, s, kind) {
+  const n = h.length, M = Math.max(1, ...h);
+  const W = PADL + n * CS + 8, gridH = M * CS, H = PADT + gridH + 64;
+  const X = c => PADL + c * CS, Y = r => PADT + (M - 1 - r) * CS;
+  let g = "";
+  // colonnes déjà traitées (algo 2)
+  if (kind === "B" && s.L != null) {
+    for (let c = 0; c < n; c++) if (c < s.L || c > s.R || (s.done)) g += `<rect class="done-col" x="${X(c)}" y="${PADT}" width="${CS}" height="${gridH}"/>`;
+  }
+  // bande de niveau (algo 1)
+  if (kind === "A" && s.level != null && !s.done) g += `<rect class="band" x="${PADL - 4}" y="${Y(s.level)}" width="${n * CS + 8}" height="${CS}" rx="3"/>`;
+  // grille
+  for (let c = 0; c < n; c++) for (let r = 0; r < M; r++) g += `<rect class="cell-grid" x="${X(c)}" y="${Y(r)}" width="${CS}" height="${CS}"/>`;
+  // roches
+  for (let c = 0; c < n; c++) for (let r = 0; r < h[c]; r++) g += `<rect class="rock" x="${X(c) + 1}" y="${Y(r) + 1}" width="${CS - 2}" height="${CS - 2}" rx="2"/>`;
+  // eau
+  const fresh = new Set(s.fresh);
+  for (const k of s.water) {
+    const [c, r] = k.split(",").map(Number);
+    g += `<rect class="water${fresh.has(k) ? " fresh" : ""}" x="${X(c) + 1}" y="${Y(r) + 1}" width="${CS - 2}" height="${CS - 2}" rx="2"/>`;
+  }
+  // marques rock_index (algo 1)
+  if (kind === "A" && s.rock && s.level != null) {
+    for (const c of s.rock) g += `<rect class="mark" x="${X(c) + 3}" y="${Y(s.level) + 3}" width="${CS - 6}" height="${CS - 6}" rx="3"/>`;
+  }
+  // max lines (algo 2)
+  if (kind === "B" && s.lm != null) {
+    g += `<line class="maxline" x1="${X(0)}" x2="${X(s.L + 1)}" y1="${Y(s.lm - 1)}" y2="${Y(s.lm - 1)}"/>`;
+    g += `<text class="lbl on" x="${X(0) + 3}" y="${Y(s.lm - 1) - 4}">left_max=${s.lm}</text>`;
+    g += `<line class="maxline r" x1="${X(s.R)}" x2="${X(n)}" y1="${Y(s.rm - 1)}" y2="${Y(s.rm - 1)}"/>`;
+    g += `<text class="lbl" style="fill:var(--second);font-weight:600" text-anchor="end" x="${X(n) - 3}" y="${Y(s.rm - 1) - 4}">right_max=${s.rm}</text>`;
+  }
+  // axe des hauteurs
+  for (let r = 0; r <= M; r++) g += `<text class="lbl${kind === "A" && s.level === r && !s.done ? " on" : ""}" x="${PADL - 6}" y="${PADT + (M - r) * CS + 4}" text-anchor="end">${r}</text>`;
+  // indices
+  const yIdx = PADT + gridH + 15;
+  for (let c = 0; c < n; c++) {
+    const on = (kind === "A" && s.cursor === c) || (kind === "B" && (s.L === c || s.R === c));
+    g += `<text class="lbl${on ? " on" : ""}" x="${X(c) + CS / 2}" y="${yIdx}" text-anchor="middle">${c}</text>`;
+  }
+  // curseurs
+  const arrow = (c, cls, label) => {
+    const cx = X(c) + CS / 2, y0 = yIdx + 6;
+    return `<path class="${cls}" d="M${cx} ${y0} l7 10 h-14 z"/><text class="ptxt" x="${cx}" y="${y0 + 28}" text-anchor="middle">${label}</text>`;
+  };
+  if (kind === "A" && s.cursor != null) g += arrow(s.cursor, "cursor", "i");
+  if (kind === "A" && s.span) {
+    const [a, b] = s.span, y = yIdx + 10;
+    g += `<path class="span" d="M${X(a) + 4} ${y - 4} v6 H${X(b + 1) - 4} v-6"/>`;
+    g += `<text class="ptxt" x="${(X(a) + X(b + 1)) / 2}" y="${y + 20}" text-anchor="middle">rock_index[0] … rock_index[-1]</text>`;
+  }
+  if (kind === "B" && s.L != null) {
+    if (s.L === s.R) g += arrow(s.L, "cursor", "L=R");
+    else { g += arrow(s.L, "cursor", "left"); g += arrow(s.R, "cursor2", "right"); }
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Barres et eau retenue">${g}</svg>`;
+}
+
+/* ---------- Panneau des variables ---------- */
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function tile(d, cur, prev, extra = {}) {
+  const v = cur ? cur[d.k] : undefined;
+  const changed = prev !== undefined && v !== undefined && !same(v, prev ? prev[d.k] : undefined);
+  const dot = d.color ? `<i class="dot" style="background:var(${d.color})"></i>` : "";
+  let body;
+  if (d.arr) {
+    const arr = v || [];
+    const grew = prev && prev[d.k] && arr.length > prev[d.k].length;
+    body = `<div class="chips">${arr.length ? arr.map((x, j) => {
+      const cls = (grew && j === arr.length - 1) ? " new" : (extra.ends && (j === 0 || j === arr.length - 1)) ? " end" : "";
+      return `<span class="chip${cls}">${x}</span>`;
+    }).join("") : `<span class="chip-gap">[ ] vide</span>`}</div>`;
+  } else {
+    body = `<span class="v${v === undefined ? " empty" : ""}">${v === undefined ? "—" : v}</span>`;
+  }
+  return `<div class="tile${d.arr ? " wide" : ""}${changed ? " chg" : ""}"><span class="k">${dot}${d.label || d.k}</span>${body}</div>`;
+}
+const frame = (title, defs, cur, prev, cls = "", extra) =>
+  `<div class="frame ${cls}"><h3>${title}</h3><div class="tiles">${defs.map(d => tile(d, cur, prev, extra)).join("")}</div></div>`;
+
+const DEFS_A_OUT = [{ k: "total" }, { k: "max_level" }, { k: "i", label: "i (niveau)" }];
+const DEFS_A_IN = [{ k: "n" }, { k: "i" }, { k: "level", label: "level = height[i]" }, { k: "retour", label: "valeur renvoyée" }, { k: "rock_index", arr: true, label: "rock_index (indices des barres > n)" }];
+const DEFS_B = [
+  { k: "left", color: "--accent" }, { k: "right", color: "--second" },
+  { k: "left_max", color: "--accent" }, { k: "right_max", color: "--second" }, { k: "total" }
+];
+function varsA(s, prev) {
+  const outer = frame(`<span class="fn">trap</span>(height)`, DEFS_A_OUT, s.outer, prev ? prev.outer : undefined);
+  const active = !!s.inner;
+  const title = active
+    ? `↳ <span class="fn">compute_water_blocks_on_level_n</span>(n=${s.inner.n})`
+    : `↳ <span class="fn">compute_water_blocks_on_level_n</span>(n)<span class="tag">pas d'appel en cours</span>`;
+  const inner = frame(title, DEFS_A_IN, s.inner, prev ? (prev.inner || null) : undefined, "inner" + (active ? "" : " idle"), { ends: !!s.span });
+  return outer + inner;
+}
+function varsB(s, prev) {
+  return frame(`<span class="fn">trap</span>(height)`, DEFS_B, s.vars, prev ? prev.vars : undefined);
+}
+
+/* ---------- Panneau générique ---------- */
+let speed = 1, activePanel = null;
+function makePanel(el, cfg) {
+  el.innerHTML = `
+    <div class="panel-head"><h2>${cfg.title}</h2><span class="sub">${cfg.sub}</span></div>
+    <div class="viz-col">
+      <div class="viz"></div>
+      <div class="msg" aria-live="polite"></div>
+      <div class="controls">
+        <button data-a="first" title="Début" aria-label="Début">⏮</button>
+        <button data-a="prev" title="Étape précédente" aria-label="Étape précédente">◀</button>
+        <button data-a="play" class="primary" title="Tout exécuter" aria-label="Lecture">▶ Lecture</button>
+        <button data-a="next" title="Étape suivante" aria-label="Étape suivante">▶</button>
+        <button data-a="last" title="Fin" aria-label="Fin">⏭</button>
+        <span class="stepno"></span>
+        <input type="range" min="0" value="0" id="range-${el.id}" aria-label="Position dans le déroulé">
+      </div>
+    </div>
+    <div class="code-col">
+      <div class="code">${renderCode(cfg.code)}</div>
+      <div class="vars"></div>
+      <div class="result"></div>
+    </div>`;
+  const P = { el, cfg, i: 0, steps: [], h: [], timer: null, total: 0 };
+  const $ = s => el.querySelector(s);
+  const range = $("input[type=range]");
+  P.render = () => {
+    const s = P.steps[P.i], prev = P.steps[P.i - 1];
+    $(".viz").innerHTML = drawViz(P.h, s, cfg.kind);
+    $(".msg").innerHTML = s.msg;
+    $(".stepno").textContent = `étape ${P.i + 1} / ${P.steps.length}`;
+    range.max = P.steps.length - 1; range.value = P.i;
+    el.querySelectorAll(".code .ln").forEach(d => d.classList.toggle("hl", s.lines.includes(+d.dataset.l)));
+    $(".vars").innerHTML = cfg.kind === "A" ? varsA(s, prev) : varsB(s, prev);
+    $(".result").innerHTML = s.done ? `résultat : total = ${P.total}` : "";
+    $(".result").className = "result" + (s.done ? " ok" : "");
+    $("[data-a=prev]").disabled = $("[data-a=first]").disabled = P.i === 0;
+    $("[data-a=next]").disabled = $("[data-a=last]").disabled = P.i === P.steps.length - 1;
+    $("[data-a=play]").textContent = P.timer ? "⏸ Pause" : (P.i === P.steps.length - 1 ? "↻ Rejouer" : "▶ Lecture");
+  };
+  P.stop = () => { clearTimeout(P.timer); P.timer = null; };
+  P.go = (k) => { P.i = Math.max(0, Math.min(P.steps.length - 1, k)); P.render(); };
+  const tick = () => {
+    if (P.i >= P.steps.length - 1) { P.stop(); P.render(); return; }
+    P.go(P.i + 1);
+    P.timer = setTimeout(tick, 850 / speed);
+    P.render();
+  };
+  P.toggle = () => {
+    if (P.timer) { P.stop(); P.render(); return; }
+    if (P.i === P.steps.length - 1) P.i = 0;
+    P.timer = setTimeout(tick, 0); P.render();
+  };
+  P.load = (h) => { P.stop(); P.h = h; const t = cfg.trace(h); P.steps = t.steps; P.total = t.total; P.i = 0; P.render(); };
+  el.addEventListener("click", e => {
+    setActive(P);
+    const a = e.target.closest("button")?.dataset.a;
+    if (!a) return;
+    if (a === "play") return P.toggle();
+    P.stop();
+    if (a === "first") P.go(0);
+    if (a === "prev") P.go(P.i - 1);
+    if (a === "next") P.go(P.i + 1);
+    if (a === "last") P.go(P.steps.length - 1);
+  });
+  range.addEventListener("input", () => { P.stop(); setActive(P); P.go(+range.value); });
+  return P;
+}
+function setActive(P) {
+  activePanel = P;
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p === P.el));
+}
+
+const A = makePanel(document.getElementById("pA"), {
+  kind: "A", code: CODE_A, trace: traceA,
+  title: "1) Comprendre le problème : par niveau",
+  sub: "on découpe en tranches horizontales et on compte les trous de chaque tranche"
+});
+const B = makePanel(document.getElementById("pB"), {
+  kind: "B", code: CODE_B, trace: traceB,
+  title: "2) Parcours vertical : deux pointeurs",
+  sub: "on part des deux bords et on avance toujours du côté le plus bas"
+});
+setActive(A);
+
+/* ---------- Configuration ---------- */
+const input = document.getElementById("heights"), err = document.getElementById("err");
+function load(h) {
+  input.value = h.join(", ");
+  err.hidden = true;
+  A.load(h); B.load(h);
+}
+function parse() {
+  const parts = input.value.split(/[\s,;]+/).filter(Boolean);
+  if (!parts.length) return "Entrez au moins une hauteur (ex. 0, 1, 0, 2).";
+  if (parts.length > 30) return "30 barres maximum pour garder la visualisation lisible.";
+  const h = parts.map(Number);
+  if (h.some(x => !Number.isInteger(x) || x < 0)) return "Les hauteurs doivent être des entiers positifs ou nuls, séparés par des virgules.";
+  if (Math.max(...h) > 12) return "Hauteur maximale 12 pour garder la visualisation lisible.";
+  return h;
+}
+function randomConfig() {
+  const n = 8 + Math.floor(Math.random() * 9);
+  const top = 3 + Math.floor(Math.random() * 4);
+  let h, guard = 0;
+  do {
+    h = Array.from({ length: n }, () => Math.random() < .2 ? 0 : Math.floor(Math.random() * (top + 1)));
+    guard++;
+  } while (traceB(h).total < 3 && guard < 50);
+  return h;
+}
+document.getElementById("apply").addEventListener("click", () => {
+  const r = parse();
+  if (typeof r === "string") { err.textContent = r; err.hidden = false; return; }
+  load(r);
+});
+input.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("apply").click(); });
+document.getElementById("random").addEventListener("click", () => load(randomConfig()));
+document.getElementById("example").addEventListener("click", () => load([0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]));
+document.getElementById("speed").addEventListener("change", e => { speed = +e.target.value; });
+
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input[type=text], select")) return;
+  const P = activePanel; if (!P) return;
+  if (e.key === "ArrowRight") { e.preventDefault(); P.stop(); P.go(P.i + 1); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); P.stop(); P.go(P.i - 1); }
+  else if (e.key === " " && !e.target.matches("button")) { e.preventDefault(); P.toggle(); }
+});
+
+load([0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]);
+</script>
+
+</body>
+</html>
